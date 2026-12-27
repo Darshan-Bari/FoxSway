@@ -1,0 +1,100 @@
+package com.example.foxtune.ui.components
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.example.foxtune.FoxTuneApplication
+import com.example.foxtune.engine.UBlockManager
+import com.example.foxtune.ui.theme.FoxOrange
+import com.example.foxtune.ui.theme.SurfaceElevated
+import com.example.foxtune.ui.theme.TextSecondary
+
+@Composable
+fun ExtensionConsent(manager: UBlockManager?) {
+    val request = manager?.request ?: return
+    AlertDialog(
+        onDismissRequest = { request.respond(false) },
+        title = { Text(if (request.update) "Allow new permissions?" else "Install uBlock Origin?") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text("This extension can read and change data on sites you visit inside FoxTune’s Firefox engine, access tabs and manage privacy settings. It does not control other apps.")
+                Spacer(Modifier.height(12.dp))
+                Text("Requested by the extension", style = MaterialTheme.typography.titleSmall)
+                request.permissions.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
+        confirmButton = { TextButton(onClick = { request.respond(true) }) {
+            Text(if (request.update) "Allow update" else "Allow and install")
+        } },
+        dismissButton = { TextButton(onClick = { request.respond(false) }) { Text("Cancel") } },
+    )
+}
+
+@Composable
+fun ExtensionSettings(app: FoxTuneApplication) {
+    val engine = remember(app) { runCatching { app.gecko }.getOrNull() }
+    val manager = engine?.blocker
+    var removing by remember { mutableStateOf(false) }
+    var clearing by remember { mutableStateOf(false) }
+    var cacheMessage by remember { mutableStateOf<String?>(null) }
+    if (manager == null) {
+        Text("GeckoView is unavailable. Restart FoxTune or open the site in another browser.")
+        return
+    }
+    if (removing) AlertDialog(
+        onDismissRequest = { removing = false },
+        title = { Text("Remove uBlock Origin?") },
+        text = { Text("This also deletes the extension’s settings and filter data.") },
+        confirmButton = { TextButton(onClick = { removing = false; manager.remove() }) { Text("Remove") } },
+        dismissButton = { TextButton(onClick = { removing = false }) { Text("Cancel") } },
+    )
+
+    Card(colors = CardDefaults.cardColors(containerColor = SurfaceElevated), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("uBlock Origin", style = MaterialTheme.typography.titleLarge)
+            Text(manager.busy ?: when {
+                !manager.checked -> "Status unavailable"
+                manager.version == null -> "Not installed"
+                manager.enabled -> "Enabled · ${manager.version}"
+                else -> "Disabled · ${manager.version}"
+            }, color = FoxOrange)
+            Text("For YouTube and YouTube Music in FoxTune. The signed Firefox extension downloads from Mozilla and manages its own filter lists.",
+                style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+            if (manager.busy != null) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            } else if (!manager.checked) {
+                Button(onClick = manager::refresh) { Text("Retry") }
+            } else if (manager.version == null) {
+                Button(onClick = manager::install) { Text("Get uBlock Origin") }
+            } else {
+                Button(onClick = { manager.setEnabled(!manager.enabled) }) {
+                    Text(if (manager.enabled) "Disable extension" else "Enable extension")
+                }
+                TextButton(onClick = manager::update) { Text("Check for updates") }
+                TextButton(onClick = { removing = true }) { Text("Remove extension") }
+            }
+            manager.message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Text("Firefox engine storage", style = MaterialTheme.typography.titleMedium)
+        Text("Clear cached pages and images. Cookies, sign-ins and extension settings stay on this device.",
+            style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+        OutlinedButton(enabled = !clearing, onClick = {
+            clearing = true
+            cacheMessage = null
+            engine.clearCache().accept({
+                cacheMessage = "Browser cache cleared."
+                clearing = false
+            }, {
+                cacheMessage = "Couldn’t clear cache. Try again."
+                clearing = false
+            })
+        }) { Text(if (clearing) "Clearing…" else "Clear browser cache") }
+        cacheMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+    }
+}

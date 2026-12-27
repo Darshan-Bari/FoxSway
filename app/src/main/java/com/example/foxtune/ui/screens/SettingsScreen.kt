@@ -1,6 +1,8 @@
 package com.example.foxtune.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -16,13 +18,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.foxtune.FoxTuneApplication
 import com.example.foxtune.R
-import com.example.foxtune.engine.FilterUpdateManager
+import com.example.foxtune.ui.components.ExtensionSettings
 import com.example.foxtune.ui.theme.AmoledBlack
 import com.example.foxtune.ui.theme.FoxOrange
 import com.example.foxtune.ui.theme.SurfaceDark
 import com.example.foxtune.ui.theme.SurfaceElevated
 import com.example.foxtune.ui.theme.TextSecondary
-import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.text.NumberFormat
 import java.util.Date
@@ -35,19 +36,11 @@ fun SettingsScreen(
 ) {
     val context       = LocalContext.current
     val app           = context.applicationContext as FoxTuneApplication
-    val prefs         = app.preferences
-    val adBlocker     = app.adBlocker
-    val filterManager = remember { FilterUpdateManager(context, prefs) }
-    val scope         = rememberCoroutineScope()
-
-    // Collect live session count from AdBlocker's StateFlow
-    val sessionCount by adBlocker.sessionAdsBlocked.collectAsState()
-
-    var statusMessage by remember { mutableStateOf<String?>(null) }
-    var updating      by remember { mutableStateOf(false) }
-
-    val lastUpdateText = if (prefs.lastFilterUpdateMillis > 0L) {
-        DateFormat.getDateTimeInstance().format(Date(prefs.lastFilterUpdateMillis))
+    val counter = app.adBlocker.counter
+    val sessionCount by counter.session.collectAsState()
+    val status by app.filters.status.collectAsState()
+    val lastUpdateText = if (status.lastUpdate > 0L) {
+        DateFormat.getDateTimeInstance().format(Date(status.lastUpdate))
     } else {
         stringResource(R.string.filters_never_updated)
     }
@@ -76,11 +69,16 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
 
-            // ── uBlock-style Ad Counter Card ─────────────────────────────────
+            ExtensionSettings(app)
+            HorizontalDivider(color = TextSecondary.copy(alpha = 0.15f))
+            Text("Spotify WebView", style = MaterialTheme.typography.titleLarge)
+
+            // ── Blocked requests ─────────────────────────────────
             Card(
                 shape  = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = SurfaceElevated),
@@ -95,7 +93,7 @@ fun SettingsScreen(
                 ) {
                     // Shield emoji + label
                     Text(
-                        text  = "🛡️  Ad Blocking Active",
+                        text  = "Spotify browser · legacy filters",
                         style = MaterialTheme.typography.labelMedium,
                         color = TextSecondary,
                     )
@@ -104,14 +102,14 @@ fun SettingsScreen(
 
                     // Big number — total across all sessions
                     Text(
-                        text       = numFmt.format(adBlocker.totalAdsBlocked),
+                        text       = numFmt.format(counter.total),
                         fontSize   = 52.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color      = FoxOrange,
                         textAlign  = TextAlign.Center,
                     )
                     Text(
-                        text  = "ads blocked since install",
+                        text  = "requests blocked since install",
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary,
                         textAlign = TextAlign.Center,
@@ -155,29 +153,25 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary,
                 )
+                Text(
+                    text = "These domain lists only affect Spotify inside FoxTune. They do not update uBlock Origin.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
                 Button(
-                    onClick = {
-                        updating      = true
-                        statusMessage = null
-                        scope.launch {
-                            val result = filterManager.updateFilters()
-                            statusMessage = when (result) {
-                                is FilterUpdateManager.UpdateResult.Success ->
-                                    context.getString(R.string.filters_updated)
-                                is FilterUpdateManager.UpdateResult.Failure -> result.message
-                            }
-                            updating = false
-                        }
-                    },
-                    enabled  = !updating,
+                    onClick = app::updateFilters,
+                    enabled = !status.updating,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(
-                        if (updating) stringResource(R.string.updating_filters)
-                        else          stringResource(R.string.update_filters)
-                    )
+                    Text(stringResource(if (status.updating) R.string.updating_filters else R.string.update_filters))
                 }
-                statusMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                status.failed?.let { failed ->
+                    val message = when {
+                        failed.isEmpty() -> stringResource(R.string.filters_updated)
+                        failed.size == 3 -> "Couldn’t update filters. Existing rules are still active."
+                        else -> "Updated available lists. Kept existing rules for ${failed.joinToString()}."
+                    }
+                    Text(message, style = MaterialTheme.typography.bodySmall)
+                }
             }
 
             HorizontalDivider(color = TextSecondary.copy(alpha = 0.15f))

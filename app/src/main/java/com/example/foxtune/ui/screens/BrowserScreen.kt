@@ -1,107 +1,133 @@
 package com.example.foxtune.ui.screens
 
 import android.app.Activity
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.foxtune.FoxTuneApplication
+import com.example.foxtune.engine.openService
 import com.example.foxtune.model.MusicService
+import com.example.foxtune.ui.components.BrowserPane
 import com.example.foxtune.ui.components.FloatingDraggableMenu
-import com.example.foxtune.ui.components.WebBrowserView
 import com.example.foxtune.ui.theme.AmoledBlack
 import com.example.foxtune.ui.theme.FoxOrange
+
+private fun Context.offlineMessage(): String? {
+    val network = getSystemService(ConnectivityManager::class.java) ?: return null
+    val capabilities = network.getNetworkCapabilities(network.activeNetwork)
+    return if (capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true) null
+    else "You’re offline. Connect to the internet and try again."
+}
 
 @Composable
 fun BrowserScreen(
     service: MusicService,
     onClose: () -> Unit,
+    onHome: () -> Unit,
     modifier: Modifier = Modifier,
+    initialUrl: String? = null,
 ) {
+    if (service.usesGecko) {
+        GeckoScreen(service, initialUrl, onClose, onHome, modifier)
+        return
+    }
     val context = LocalContext.current
     val app = context.applicationContext as FoxTuneApplication
-    val webView = remember(service.id) { app.webViewManager.getOrCreate(service, context) }
-    val hideOverlaysForSpotify = service.id == "spotify"
-
-    var isLoading by remember { mutableStateOf(true) }
+    val owner = LocalLifecycleOwner.current
+    var browser by remember(service) { mutableStateOf<BrowserPane?>(null) }
+    var loading by remember(service) { mutableStateOf(true) }
+    var fullscreen by remember(service) { mutableStateOf(false) }
+    var failure by remember(service) { mutableStateOf(context.offlineMessage()) }
 
     val view = LocalView.current
-    DisposableEffect(Unit) {
+    DisposableEffect(view) {
         val window = (context as? Activity)?.window ?: return@DisposableEffect onDispose {}
         val controller = WindowCompat.getInsetsController(window, view)
+        val behavior = controller.systemBarsBehavior
         controller.hide(WindowInsetsCompat.Type.systemBars())
-        controller.systemBarsBehavior =
-            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        onDispose {
+            controller.systemBarsBehavior = behavior
+            controller.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
 
-        onDispose { controller.show(WindowInsetsCompat.Type.systemBars()) }
+    fun openBrowser() {
+        if (!context.openService(service, browserOnly = true)) {
+            Toast.makeText(context, "No browser is available.", Toast.LENGTH_LONG).show()
+        }
     }
 
     BackHandler {
-        if (webView.canGoBack()) {
-            webView.goBack()
-        } else {
-            onClose()
-        }
+        if (browser?.goBack() != true) onClose()
     }
 
-    Box(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .background(AmoledBlack),
-    ) {
-        WebBrowserView(
-            webView = webView,
-            adBlocker = app.adBlocker,
-            onPageStarted = { isLoading = true },
-            onPageFinished = { isLoading = false },
-            onCanGoBack = { },
-            modifier = Modifier.fillMaxSize(),
-        )
-
-        if (!hideOverlaysForSpotify) {
-            AnimatedVisibility(
-                visible = isLoading,
-                enter = fadeIn(),
-                exit = fadeOut(),
-                modifier = Modifier.align(Alignment.TopCenter),
+    Box(modifier = modifier.fillMaxSize().background(AmoledBlack)) {
+        val message = failure
+        if (message != null) {
+            Column(
+                modifier = Modifier.align(Alignment.Center).verticalScroll(rememberScrollState()).padding(32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                LinearProgressIndicator(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding(),
+                Text(service.displayName, style = MaterialTheme.typography.headlineMedium)
+                Text(message, textAlign = TextAlign.Center)
+                Button(onClick = {
+                    loading = true
+                    failure = context.offlineMessage()
+                }) { Text("Retry") }
+                OutlinedButton(onClick = ::openBrowser) { Text("Open in browser") }
+                TextButton(onClick = onHome) { Text("Home") }
+            }
+        } else {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { ctx ->
+                    app.filters // Start loading any saved WebView rules.
+                    BrowserPane(ctx, owner, service, app.adBlocker,
+                        onLoading = { loading = it },
+                        onFailure = { failure = context.offlineMessage() ?: it },
+                        onFullscreenChanged = { fullscreen = it },
+                    ).also { pane ->
+                        browser = pane
+                        pane.start()
+                    }
+                },
+                onRelease = { pane ->
+                    pane.release()
+                    if (browser === pane) browser = null
+                },
+            )
+            if (!fullscreen) {
+                if (loading) LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
                     color = FoxOrange,
-                    trackColor = AmoledBlack,
+                )
+                FloatingDraggableMenu(
+                    onHome = onHome,
+                    onRefresh = { browser?.refresh() },
+                    onBrowser = ::openBrowser,
                 )
             }
-        }
-
-        if (!hideOverlaysForSpotify) {
-            FloatingDraggableMenu(
-                onHome = onClose,
-                onRefresh = { webView.reload() },
-                modifier = Modifier.fillMaxSize(),
-            )
         }
     }
 }

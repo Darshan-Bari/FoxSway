@@ -4,13 +4,13 @@
     <application>
         <activity
             android:name=".debug.SpotifyCleanWebViewActivity"
-            android:exported="true"
+            android:exported="false"
             android:hardwareAccelerated="true"
             android:label="Spotify Clean WebView Test"
             android:theme="@style/Theme.FoxTune" />
         <activity
             android:name=".debug.SpotifyWebViewTestActivity"
-            android:exported="true"
+            android:exported="false"
             android:label="Spotify Raw WebView Test"
             android:theme="@style/Theme.FoxTune" />
     </application>

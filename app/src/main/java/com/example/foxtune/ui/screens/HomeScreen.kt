@@ -11,18 +11,18 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,11 +40,17 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.foxtune.R
+import com.example.foxtune.model.Library
 import com.example.foxtune.model.MusicService
-import com.example.foxtune.ui.components.GlassBottomBar
-import com.example.foxtune.ui.components.HomeHeroCard
+import com.example.foxtune.model.OpenMode
+import com.example.foxtune.FoxTuneApplication
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import com.example.foxtune.ui.theme.SurfaceElevated
 import com.example.foxtune.ui.components.ServiceCard
 import com.example.foxtune.ui.theme.FoxOrange
 import java.time.LocalDateTime
@@ -54,8 +60,12 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun HomeScreen(
-    onServiceClick: (MusicService) -> Unit,
-    onSettingsClick: () -> Unit,
+    library: Library,
+    bottomInset: Dp,
+    onOpen: (MusicService, OpenMode) -> Unit,
+    onSettings: () -> Unit,
+    onFavorite: (String) -> Unit,
+    onPrefer: (MusicService, OpenMode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val visibleState =
@@ -72,15 +82,6 @@ fun HomeScreen(
         animationSpec = tween(durationMillis = 450),
         label = "homeHeaderOffset",
     )
-    val services =
-        remember {
-            listOfNotNull(
-                MusicService.findById("spotify"),
-                MusicService.findById("youtube_music"),
-                MusicService.findById("youtube"),
-            )
-        }
-
     LaunchedEffect(Unit) {
         visibleState.targetState = true
     }
@@ -154,7 +155,8 @@ fun HomeScreen(
                     .alpha(screenAlpha)
                     .padding(WindowInsets.statusBars.asPaddingValues())
                     .padding(horizontal = 20.dp)
-                    .padding(top = 16.dp, bottom = 92.dp),
+                    .padding(top = 16.dp, bottom = bottomInset + 8.dp)
+                    .verticalScroll(rememberScrollState()),
         ) {
             HeaderSection(
                 modifier = Modifier.offset(y = headerOffset),
@@ -171,12 +173,28 @@ fun HomeScreen(
                             initialOffsetY = { it / 5 },
                         ),
             ) {
-                HomeHeroCard()
+                val blocker = (LocalContext.current.applicationContext as FoxTuneApplication).runningEngine?.blocker
+                Card(
+                    onClick = onSettings, modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = SurfaceElevated),
+                ) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text("uBlock Origin", color = FoxOrange, fontWeight = FontWeight.SemiBold)
+                        Text(when {
+                            blocker == null -> "Set up or manage the Firefox extension"
+                            blocker.busy != null -> blocker.busy.orEmpty()
+                            !blocker.checked -> "Check extension status in Settings"
+                            blocker.enabled -> "Enabled for YouTube and YouTube Music in FoxTune"
+                            blocker.version != null -> "Disabled · Tap to manage"
+                            else -> "Not installed · Tap to set up"
+                        }, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            services.forEachIndexed { index, service ->
+            listOf(MusicService.YOUTUBE, MusicService.YOUTUBE_MUSIC, MusicService.SPOTIFY).forEachIndexed { index, service ->
                 AnimatedVisibility(
                     visibleState = visibleState,
                     enter =
@@ -198,32 +216,17 @@ fun HomeScreen(
                 ) {
                     ServiceCard(
                         service = service,
-                        onClick = { onServiceClick(service) },
+                        preferred = library.preferred(service),
+                        favorite = service.id in library.favorites,
+                        onOpen = { onOpen(service, it) },
+                        onFavorite = { onFavorite(service.id) },
+                        onPrefer = { onPrefer(service, it) },
                         modifier = Modifier.padding(bottom = 10.dp),
                     )
                 }
             }
         }
 
-        AnimatedVisibility(
-            visibleState = visibleState,
-            enter =
-                fadeIn(animationSpec = tween(durationMillis = 420, delayMillis = 260)) +
-                    slideInVertically(
-                        animationSpec = tween(durationMillis = 420, delayMillis = 260),
-                        initialOffsetY = { it / 3 },
-                    ),
-            modifier =
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(WindowInsets.navigationBars.asPaddingValues())
-                    .padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
-        ) {
-            GlassBottomBar(
-                onHomeClick = {},
-                onSettingsClick = onSettingsClick,
-            )
-        }
     }
 }
 

@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
@@ -55,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.foxtune.ui.theme.FoxOrange
+import com.example.foxtune.ui.theme.SurfaceDark
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -62,6 +64,7 @@ import kotlin.math.roundToInt
 fun FloatingDraggableMenu(
     onHome: () -> Unit,
     onRefresh: () -> Unit,
+    onBrowser: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -119,7 +122,7 @@ fun FloatingDraggableMenu(
                 },
         ) {
             GlassCard(
-                modifier = Modifier.width(156.dp),
+                modifier = Modifier.width(156.dp).background(SurfaceDark, androidx.compose.foundation.shape.RoundedCornerShape(22.dp)),
                 cornerRadius = 22.dp,
                 contentPadding = PaddingValues(vertical = 8.dp),
                 shadowElevation = 18.dp,
@@ -142,9 +145,12 @@ fun FloatingDraggableMenu(
                         },
                     )
                     MenuAction(
-                        icon = Icons.Filled.Close,
-                        label = "Close",
-                        onClick = { expanded = false },
+                        icon = Icons.AutoMirrored.Filled.ExitToApp,
+                        label = "Browser",
+                        onClick = {
+                            expanded = false
+                            onBrowser()
+                        },
                     )
                 }
             }
@@ -162,6 +168,7 @@ fun FloatingDraggableMenu(
                     .size(58.dp)
                     .shadow(18.dp, CircleShape, clip = false)
                     .clip(CircleShape)
+                    .background(SurfaceDark.copy(alpha = 0.9f))
                     .background(
                         Brush.linearGradient(
                             colors =

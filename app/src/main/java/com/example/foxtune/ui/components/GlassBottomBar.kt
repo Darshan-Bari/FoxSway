@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,7 +31,9 @@ import com.example.foxtune.ui.theme.FoxOrange
 
 @Composable
 fun GlassBottomBar(
+    librarySelected: Boolean,
     onHomeClick: () -> Unit,
+    onLibraryClick: () -> Unit,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -48,8 +51,15 @@ fun GlassBottomBar(
             DockItem(
                 label = "Home",
                 icon = Icons.Filled.Home,
-                selected = true,
+                selected = !librarySelected,
                 onClick = onHomeClick,
+                modifier = Modifier.weight(1f),
+            )
+            DockItem(
+                label = "Library",
+                icon = Icons.Filled.PlayArrow,
+                selected = librarySelected,
+                onClick = onLibraryClick,
                 modifier = Modifier.weight(1f),
             )
             DockItem(

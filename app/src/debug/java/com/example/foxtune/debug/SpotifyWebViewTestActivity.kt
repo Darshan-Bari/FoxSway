@@ -1,40 +1,31 @@
 package com.example.foxtune.debug
 
-import android.annotation.SuppressLint
 import android.app.Activity
 import android.os.Bundle
-import android.view.ViewGroup
 import android.webkit.WebView
+import com.example.foxtune.engine.ServiceWebClient
+import com.example.foxtune.engine.configureForBrowsing
+import com.example.foxtune.model.MusicService
 
+/** Manual comparison with Android's default chrome client and viewport. */
 class SpotifyWebViewTestActivity : Activity() {
     private lateinit var webView: WebView
 
-    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         webView = WebView(this).apply {
-            layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT,
-            )
-
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
+            configureForBrowsing()
+            settings.useWideViewPort = false
+            settings.loadWithOverviewMode = false
+            webViewClient = ServiceWebClient(MusicService.SPOTIFY)
         }
-
         setContentView(webView)
-        webView.loadUrl(SPOTIFY_URL)
+        webView.loadUrl(MusicService.SPOTIFY.url)
     }
 
     override fun onDestroy() {
-        if (::webView.isInitialized) {
-            webView.destroy()
-        }
+        (webView.parent as? android.view.ViewGroup)?.removeView(webView)
+        webView.destroy()
         super.onDestroy()
-    }
-
-    private companion object {
-        private const val SPOTIFY_URL = "https://open.spotify.com"
     }
 }
