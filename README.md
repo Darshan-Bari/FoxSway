@@ -1,63 +1,104 @@
 # FoxTune
 
-**Your music, uninterrupted.**
+FoxTune opens the original YouTube and YouTube Music websites in a compact Android browser built with Kotlin, Jetpack Compose and Mozilla GeckoView. Spotify uses a separate Android WebView when opened inside FoxTune. A native player handles files you choose from your device.
 
-FoxTune is a minimal Android hub for music streaming websites. It uses standard Android **WebView** with network-level content blocking (uBlock-style filter lists), background audio support, custom fullscreen video integration, and persistent sessions.
+The ARM64 release APK is **98.46 MB**. The build checks it against a 120 MB budget. Plan for roughly 281 MB on the device for the APK and extracted libraries, plus Android compilation, the Firefox profile and cache. See the [size breakdown and verification checklist](tasks.md).
 
-## Stack
+## Set up the browser
 
-| Layer | Choice |
-|-------|--------|
-| UI | Jetpack Compose (Material 3, AMOLED dark theme) |
-| Browser | Standard Android `WebView` |
-| Ad blocking | Custom `AdBlocker` checking network requests (`shouldInterceptRequest`) + cosmetic script injections |
-| Sessions | Separate `WebView` instances per service |
+1. Open the **uBlock Origin** card on Home or open **Settings**. Choose **Get uBlock Origin**.
+2. Review the permissions for [uBlock Origin by Raymond Hill](https://addons.mozilla.org/firefox/addon/ublock-origin/). Choose **Allow and install** to install it in the FoxTune profile. Cancelling leaves both websites usable without the add-on.
+3. Wait for **Enabled** and a version number, then tap **YouTube** or **YouTube Music**. The first page may take longer to open while uBlock Origin prepares its filters. Refresh any previously open page after changing the extension. Settings also provides an update check, a switch and removal.
+4. Use the floating menu for **Home**, **Refresh** or **Browser**. The two sites keep separate tabs in the same profile while FoxTune is running. Inactive pages may be discarded under memory pressure. Press and hold the Android launcher icon for direct shortcuts.
 
-> **Note:** The PRD specifies Flutter for the UI layer. This repo uses **native Compose** instead so WebView, MediaSession, and content blocking stay in Kotlin without platform channels. Flutter is optional for a future rewrite of screens only.
+Use Android’s **Share** menu with a public YouTube or YouTube Music watch, playlist, live, Shorts, channel or supported artist link. FoxTune keeps the content identifier and drops tracking parameters, fragments and timestamps. It rejects unsupported hosts, redirects and non-HTTPS input.
 
-## Features (MVP)
+GeckoView downloads the extension from Mozilla Add-ons on request, verifies its signature and prompts for permissions. FoxTune checks the extension ID before approval. The extension controls its own filters. Enabling it does not guarantee a particular page or video will work. YouTube [describes its policy on ad blocking](https://support.google.com/youtube/answer/14129599). For sign-in, use the provider app or external browser. Those sessions do not transfer into FoxTune.
 
-- Home screen with YouTube Music, Spotify Web, JioSaavn, SoundCloud
-- Full-screen browser powered by Android WebView with immersive video and auto-hiding toolbar
-- Per-service cookie/session isolation (toggle in Settings)
-- Filter list updates (EasyList, EasyPrivacy, uBlock filters)
-- Foreground service + MediaSession scaffold for background playback
+## Play your audio
 
-## Requirements
+1. Open **Library → Add audio**. Select one or more audio files with Android’s document picker.
+2. Tap a track to start playing. The queue follows the order in **Tracks**. The mini-player stays available on Home, Library and Settings.
+3. Tap the mini-player to seek, replay the current track, skip tracks, add a favorite or stop playback. **Previous** restarts the current track after three seconds. Near the beginning, it goes to the previous track.
+4. Use the Android media notification, lock screen or headset controls while the app is in the background.
 
-- Android 8.0+ (API 26)
-- Android Studio with JDK 17+ (project uses Android Studio JBR)
-- ~30 MB free storage (lightweight without heavy external browser engines)
+The player saves the most recent local position while playing and when paused. After reopening the app, tap Play to continue an unfinished track from the last saved position. **Stop playback** clears the active queue and saved position. Removing a track from Library releases FoxTune’s access to the file and keeps the original intact.
+
+### Favorites and history
+
+Use the heart beside a track or **⋮ → Add to favorites** on a service card. Both appear under **Library → Favorites**. **Library → Recent** shows up to 20 distinct tracks and service destinations, newest first. **Clear history** leaves favorites and launch defaults intact. A service entry records that FoxTune opened the destination. FoxTune cannot see what you listened to there.
+
+## Opening a service
+
+| Action | What happens |
+| --- | --- |
+| Tap a card | Respect a saved choice. YouTube and YouTube Music initially use GeckoView. Spotify initially tries its app, a Custom Tab, then an HTTPS handler. |
+| Tap ⋮ → **Set default** | Save **App or browser**, **Browser** or **FoxTune** for that service. |
+| Tap ⋮ → **Open in browser** | Use the browser route once. Android may ask you to choose a handler. |
+| Tap ⋮ → **Browse in FoxTune** | Open the embedded browser. Its floating menu provides **Home**, **Refresh** and **Browser**. |
+| Press Back while browsing | Exit fullscreen video, then go through page history, then return to the previous screen. |
+
+Opening a service pauses the local player. Spotify, YouTube Music and YouTube handle their own sign-in, streaming, subscriptions and background playback. The local Media3 queue only accepts audio files you have selected. Embedded playback depends on the website and engine. FoxTune requests picture-in-picture on compatible phones when leaving a fullscreen, playing GeckoView video. Hidden tabs pause. Browser playback does not use the native local-audio foreground service.
+
+The embedded view is limited to the selected service’s HTTPS pages. A restricted navigation, missing WebView, offline connection or page failure offers **Retry**, **Open in browser** and **Home**. Retry and browser handoff start at the service homepage, keeping redirects and login parameters out of the external intent.
+
+## Privacy and filters
+
+- FoxTune uses the system picker for persistent read access to the files you choose. It does not scan the device or request broad storage access. Track names, document identifiers, the resume position, history, favorites and launch choices stay in app-private storage and are excluded from Android backup and transfer.
+- Local playback uses an [Android Media3 session service](https://developer.android.com/media/media3/session/background-playback) for the media notification and background audio. It handles audio focus and pauses when headphones disconnect. Device settings determine which controls appear on the lock screen.
+- GeckoView uses a persistent profile distinct from Firefox and Android WebView. **Clear browser cache** clears its network and image caches while keeping cookies and add-on settings. Browser data can outlive tabs. The Mozilla profile is excluded from Android backup and transfer.
+- FoxTune keeps navigation on the selected service’s approved HTTPS hosts and rejects known login routes. Android permission and media capture requests are denied. It never imports passwords or cookies from other apps.
+
+### Spotify WebView only
+
+These legacy filters and counters have no effect on the GeckoView tabs or uBlock Origin.
+- JavaScript and DOM storage are enabled for streaming sites. The embedded view denies web permission requests, third-party cookies, file and content access, and mixed HTTP content. Playback requires a user gesture.
+- The [bundled host list](app/src/main/assets/adblock_hosts.txt) works without downloading lists. **Settings → Update filters** fetches [EasyList](https://easylist.to/easylist/easylist.txt), [EasyPrivacy](https://easylist.to/easylist/easyprivacy.txt) and [uBlock filters](https://github.com/uBlockOrigin/uAssets/blob/master/filters/filters.txt). Each project maintains its own list and licensing terms.
+- FoxTune reads unconditional whole-domain rules such as `||ads.example^` and exceptions such as `@@||media.ads.example^`. It skips paths, modifiers, conditional sections, wildcards, cosmetic rules and scripts. Matching includes subdomains. An exception takes precedence over a block.
+- Updates run off the main thread. Each list has an 8 MiB limit. A failed or unusable download leaves the previous copy active. Successful lists apply to subsequent embedded requests and reload from private storage at startup.
+- Counters measure blocked WebView subresource requests, including analytics. They cannot measure ads removed or filter other apps, browser tabs or media served from the same host as the content.
 
 ## Build
 
+Use JDK 21 for the Gradle daemon, Android SDK Platform 37.2 and SDK Build Tools. The first build downloads GeckoView from Mozilla Maven. The app targets API 35 and runs on Android 8.0 (API 26) or newer. Java and Kotlin bytecode target JVM 17. Use the checked-in Gradle wrapper.
+
+From the repository root on Windows, adjust these paths if your installation differs.
+
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
-cd path\to\foxtune
-.\gradlew.bat assembleDebug
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+.\gradlew.bat :app:assembleDebug
 ```
 
-Install the APK from `app/build/outputs/apk/debug/`.
+Find the APKs in `app/build/outputs/apk/debug/`. Install only the matching CPU build, usually `app-arm64-v8a-debug.apk` for a recent phone or `app-x86_64-debug.apk` for an emulator. The 32-bit ARM build is `armeabi-v7a`. On macOS or Linux use `./gradlew`.
 
-## Project layout
+Run `.\gradlew.bat :app:checkArm64Size` to build minified, resource-shrunk release APKs and check the ARM64 APK against the 120,000,000-byte budget. The release APKs are unsigned until you configure release signing. Keep signing credentials outside the repository. The size check measures the APK file only. Android extracts compressed native libraries during APK installation. Installed storage also includes compiled code, the optional add-on, profile and cache. For Play distribution use `:app:bundleRelease` so the store can optimize delivery per device.
 
-```
-app/src/main/java/com/example/foxtune/
-├── engine/          WebViewManager, AdBlocker, FilterUpdateManager
-├── model/           MusicService
-├── ui/              Compose screens & theme
-├── service/         MediaPlaybackService
-└── FoxTuneApplication.kt
+## Verification
+
+```powershell
+.\gradlew.bat :app:testDebugUnitTest :app:lintDebug
+.\gradlew.bat :app:pixel2Api35DebugAndroidTest
 ```
 
-## Roadmap (from PRD)
+The first command runs JVM tests and lint. Open `app/build/reports/tests/testDebugUnitTest/index.html` and `app/build/reports/lint-results-debug.html` for details.
 
-- [ ] PiP for video
-- [ ] Custom “Add Service” cards
-- [ ] Light theme toggle
-- [x] Wire downloaded filter files into WebView blocklists
-- [ ] Spotify Web / Widevine compatibility spike
+The second command runs Android tests on a [Gradle-managed emulator](https://developer.android.com/studio/test/managed-devices). Install the Android Emulator and enable hardware virtualization first. The first run downloads the Android 15 AOSP system image (about 782 MB on x86-64) and creates a Pixel 2 snapshot. Later runs reuse it. Open `app/build/reports/androidTests/managedDevice/` for the report.
 
-## License
+If the emulator stalls during graphics initialization, try the [Android managed-device software renderer](https://developer.android.com/studio/test/managed-devices) in a separate run.
 
-Third-party: Filter list authors (EasyList, uBlock Origin). See app About for full notices when implemented.
+```powershell
+.\gradlew.bat "-Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect" :app:pixel2Api35DebugAndroidTest
+```
+
+The emulator tests use a temporary silent WAV for the native player. A separate test uses a local HTML page with a quiet 100 Hz test signal to exercise GeckoView fullscreen, Back and tab switching. The navigation tests visit the three public service homepages. They require no accounts. A page that offers a working recovery screen passes the navigation test. Check the `FoxTuneQA` log entries to distinguish page loads from recovery and to see the playback measurements.
+
+To test an existing disposable emulator, use `.\gradlew.bat :app:connectedDebugAndroidTest` with only that emulator connected. The Android test runner can replace and remove the debug app and its data. The picker and live homepage tests skip physical devices.
+
+To opt into the signed add-on integration test, run this on the managed emulator with network access.
+
+```powershell
+.\gradlew.bat "-Pandroid.testInstrumentationRunnerArguments.liveUbo=true" :app:pixel2Api35DebugAndroidTest
+```
+
+The test uses a fresh profile, requests the official extension through the Settings UI, checks its reported state after activity recreation, and compares a local control script and a local ad fixture with filtering enabled and disabled. A loopback server checks that blocked requests never reach it. The ad fixture path matches the EasyList rule `/ads/cbr.js$script` bundled with the tested version. No real ad network or media is needed for this check. The test removes its extension afterward. See [tasks.md](tasks.md) for measured results and remaining device checks.
