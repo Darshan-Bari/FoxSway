@@ -1,6 +1,14 @@
 package com.example.foxtune
 
+import android.app.Notification
+import android.app.NotificationManager
+import android.content.Intent
+import android.media.session.MediaController
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
 import android.os.Build
+import android.os.SystemClock
+import java.util.concurrent.atomic.AtomicLong
 import android.util.Log
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -43,7 +51,8 @@ class GeckoPlaybackTest {
           ascii(0, 'RIFF'); int(4, 36 + samples); ascii(8, 'WAVEfmt ');
           int(16, 16); int(20, 65537); int(24, 8000); int(28, 8000);
           int(32, 1 + (8 << 16)); ascii(36, 'data'); int(40, samples);
-          player.oncanplay = () => document.title = 'ready';
+          player.oncanplay = () => { if (player.paused) document.title = 'ready'; };
+          player.ontimeupdate = () => document.title = 'position-' + Math.floor(player.currentTime * 1000);
           if ('mediaSession' in navigator) {
             navigator.mediaSession.metadata = new MediaMetadata({title: 'FoxTune playback test'});
             player.onplaying = () => navigator.mediaSession.playbackState = 'playing';
@@ -53,12 +62,17 @@ class GeckoPlaybackTest {
         </script>
     """.trimIndent()
 
-    @Test fun backExitsFullscreenThenHomePausesThePage() {
+    @Test fun backExitsFullscreenThenHomePausesThePage() = exercise(MusicService.YOUTUBE)
+
+    @Test fun musicAdvancesWhileMinimizedAndRespondsToLockScreenControls() =
+        exercise(MusicService.YOUTUBE_MUSIC)
+
+    private fun exercise(service: MusicService) {
         assumeTrue(Build.HARDWARE in setOf("ranchu", "goldfish"))
         val app = compose.activity.application as FoxTuneApplication
         assumeTrue(app.libraryStore.library.value.recent.isEmpty())
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        val service = MusicService.YOUTUBE
+        val position = AtomicLong()
         val ready = AtomicBoolean()
         val root = compose.activity.window.decorView
         val tab = compose.runOnUiThread {
@@ -73,7 +87,10 @@ class GeckoPlaybackTest {
                         if (!request.isDirectNavigation || request.uri != service.url) {
                             return tab.onLoadRequest(session, request)
                         }
-                        session.load(GeckoSession.Loader().data(fixture, "text/html")
+                        val page = if (service == MusicService.YOUTUBE_MUSIC) {
+                            fixture.replace("document.documentElement.requestFullscreen()", "")
+                        } else fixture
+                        session.load(GeckoSession.Loader().data(page, "text/html")
                             .flags(GeckoSession.LOAD_FLAGS_BYPASS_LOAD_URI_DELEGATE))
                         return GeckoResult.deny()
                     }
@@ -92,7 +109,14 @@ class GeckoPlaybackTest {
             // Restore production delegates before interacting. Kotlin interface delegation
             // does not forward Gecko's default Java callbacks, including onFullScreen.
             compose.runOnUiThread {
-                tab.session.contentDelegate = tab
+                tab.session.contentDelegate = object : GeckoSession.ContentDelegate {
+                    override fun onFullScreen(session: GeckoSession, fullScreen: Boolean) {
+                        tab.onFullScreen(session, fullScreen)
+                    }
+                    override fun onTitleChange(session: GeckoSession, title: String?) {
+                        title?.removePrefix("position-")?.toLongOrNull()?.let(position::set)
+                    }
+                }
                 tab.session.navigationDelegate = tab
             }
             // A freshly booted emulator can still have a system dialog in front of
@@ -110,21 +134,25 @@ class GeckoPlaybackTest {
             }
             compose.waitUntil(45_000) { compose.runOnUiThread { root.hasWindowFocus() } }
             assertTrue(device.click(device.displayWidth / 2, device.displayHeight / 2))
-            compose.waitUntil(30_000) { tab.fullscreen }
-            Log.i("FoxTuneQA", "Gecko entered fullscreen, playing=${tab.playing}")
-            compose.waitUntil(30_000) { tab.playing }
-            assertTrue(compose.runOnUiThread { app.gecko.canEnterPictureInPicture })
-            // Exercise the Android back dispatcher even on the emulator's first
-            // immersive session, when System UI may show its own tutorial.
-            compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-            compose.waitUntil(15_000) { !tab.fullscreen }
+            compose.waitUntil(45_000) { tab.playing }
+            if (service == MusicService.YOUTUBE) {
+                compose.waitUntil(30_000) { tab.fullscreen }
+                assertTrue(compose.runOnUiThread { app.gecko.canEnterPictureInPicture })
+                compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+                compose.waitUntil(15_000) { !tab.fullscreen }
+            } else {
+                compose.waitUntil(30_000) { position.get() > 0 }
+                verifyBackground(app, device, position)
+            }
             assertFalse(compose.runOnUiThread { app.gecko.canEnterPictureInPicture })
             assertTrue(tab.playing)
             compose.onNodeWithContentDescription("Open menu").performClick()
             compose.onNodeWithText("Home").performClick()
             compose.waitUntil(15_000) { !tab.playing }
-            Log.i("FoxTuneQA", "Gecko playback, fullscreen, Back and pause on Home passed")
+            compose.waitUntil(15_000) { browserController(app) == null }
+            Log.i("FoxTuneQA", "Gecko ${service.id} playback and pause on in-app Home passed")
         } finally {
+            if (!device.isScreenOn) device.wakeUp()
             compose.runOnUiThread {
                 root.keepScreenOn = false
                 tab.session.navigationDelegate = tab
@@ -134,5 +162,47 @@ class GeckoPlaybackTest {
                 app.libraryStore.clearRecent()
             }
         }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun browserController(app: FoxTuneApplication): MediaController? =
+        app.getSystemService(NotificationManager::class.java).activeNotifications
+            .firstOrNull { it.notification.channelId == "browser_playback" }
+            ?.notification?.extras?.getParcelable<MediaSession.Token>(Notification.EXTRA_MEDIA_SESSION)
+            ?.let { MediaController(app, it) }
+
+    private fun verifyBackground(app: FoxTuneApplication, device: UiDevice, position: AtomicLong) {
+        fun await(description: String, condition: () -> Boolean) {
+            val until = SystemClock.elapsedRealtime() + 30_000
+            while (!condition()) {
+                check(SystemClock.elapsedRealtime() < until) { "Timeout waiting for $description at ${position.get()}ms" }
+                SystemClock.sleep(250)
+            }
+        }
+        await("browser notification") { browserController(app) != null }
+        val remote = checkNotNull(browserController(app))
+        device.pressHome()
+        device.sleep()
+        assertFalse(device.isScreenOn)
+        val before = position.get()
+        // Read real HTMLMediaElement.currentTime, independent of Android's extrapolated clock.
+        await("screen-off page playback") { position.get() >= before + 5_000 }
+        assertFalse(device.isScreenOn)
+        val after = position.get()
+        remote.transportControls.pause()
+        await("pause callback") { remote.playbackState?.state == PlaybackState.STATE_PAUSED }
+        val paused = position.get()
+        SystemClock.sleep(1_500)
+        assertTrue("Page kept playing after pause", position.get() <= paused + 1_000)
+        remote.transportControls.play()
+        await("resume on the same page") {
+            remote.playbackState?.state == PlaybackState.STATE_PLAYING && position.get() >= paused + 2_000
+        }
+        Log.i("FoxTuneQA", "Gecko screen-off positionMs=$before..$after resumedMs=${position.get()}")
+        device.wakeUp()
+        device.executeShellCommand("wm dismiss-keyguard")
+        app.startActivity(Intent(app, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        compose.waitForIdle()
     }
 }
