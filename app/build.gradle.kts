@@ -1,12 +1,13 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
 android {
     namespace = "com.example.foxtune"
-    compileSdk = 35
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "com.example.foxtune"
@@ -20,6 +21,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -29,9 +31,23 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlin {
-        compilerOptions {
-            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    // Ship just the engine matching the device CPU.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            isUniversalApk = false
+        }
+    }
+    packaging.jniLibs.useLegacyPackaging = true
+
+    testOptions {
+        managedDevices.localDevices.create("pixel2Api35") {
+            device = "Pixel 2"
+            apiLevel = 35
+            systemImageSource = "aosp"
+            testedAbi = "x86_64"
         }
     }
 
@@ -39,6 +55,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.mozilla.geckoview)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
@@ -47,17 +64,35 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.browser)
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.session)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.kotlinx.coroutines.android)
-    implementation("androidx.compose.material:material-icons-extended")
+    implementation(libs.androidx.compose.material.icons.core)
 
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.uiautomator)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+}
+
+tasks.register("checkArm64Size") {
+    group = "verification"
+    description = "Verify the compressed ARM64 release APK against the 120 MB budget."
+    dependsOn("assembleRelease")
+    val artifacts = layout.buildDirectory.dir("outputs/apk/release")
+    doLast {
+        val apk = artifacts.get().asFile.listFiles().orEmpty()
+            .single { it.name.endsWith(".apk") && "arm64-v8a" in it.name }
+        val bytes = apk.length()
+        logger.lifecycle("${apk.name}: $bytes bytes (budget 120,000,000 bytes)")
+        check(bytes in 1L..120_000_000L) { "ARM64 release exceeds the 120 MB APK budget" }
+    }
 }
