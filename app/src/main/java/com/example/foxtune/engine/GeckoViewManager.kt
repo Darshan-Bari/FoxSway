@@ -1,6 +1,9 @@
 package com.example.foxtune.engine
 
 import android.content.Context
+import android.content.Intent
+import android.util.Log
+import com.example.foxtune.service.BrowserPlaybackService
 import androidx.annotation.MainThread
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,29 +24,69 @@ class GeckoViewManager(context: Context) {
     val runtime: GeckoRuntime = GeckoRuntime.getDefault(context.applicationContext)
     val blocker = UBlockManager(runtime.webExtensionController)
     private val tabs = mutableMapOf<MusicService, SiteTab>()
+    private val app = context.applicationContext
     private var active: SiteTab? = null
+    internal val playbackTab: SiteTab?
+        get() = active?.takeIf { it.media?.isActive == true && it.failure == null }
+    internal var onPlaybackChanged: (() -> Unit)? = null
+
+    private fun mediaChanged(tab: SiteTab) {
+        if (active !== tab) {
+            if (tab.playing) tab.pause()
+            return
+        }
+        if (tab.session.isOpen) {
+            tab.session.setPriorityHint(if (tab.playing) GeckoSession.PRIORITY_HIGH else GeckoSession.PRIORITY_DEFAULT)
+        }
+        val listener = onPlaybackChanged
+        if (listener != null) {
+            listener()
+        } else if (tab.playing) {
+            // Start while the user is playing media in the visible browser, before Home.
+            try {
+                app.startForegroundService(Intent(app, BrowserPlaybackService::class.java))
+            } catch (error: IllegalStateException) {
+                Log.w("FoxTune", "Android declined background media service startup", error)
+            }
+        }
+    }
     val canEnterPictureInPicture: Boolean
         get() = active?.let { it.fullscreen && it.playing && it.failure == null } == true
 
     fun tab(service: MusicService): SiteTab {
         require(service.usesGecko)
-        return tabs.getOrPut(service) { SiteTab(service) }
+        return tabs.getOrPut(service) { SiteTab(service, ::mediaChanged) }
     }
 
     fun activate(tab: SiteTab) {
-        if (active === tab) return
-        active?.let(::deactivate)
+        if (active !== tab) active?.let(::deactivate)
         tabs[tab.service] = tab
         tab.open(runtime)
         active = tab
+        // Gecko may hide the compositor before the activity's onStop callback.
+        tab.session.settings.setSuspendMediaWhenInactive(false)
         tab.session.setActive(true)
         runtime.webExtensionController.setTabActive(tab.session, true)
     }
 
+    /** Android Home / screen off. Keep the selected media session attached. */
+    fun background(tab: SiteTab) {
+        if (active !== tab) return
+        if (playbackTab === tab) {
+            tab.session.setActive(false)
+        } else {
+            deactivate(tab)
+        }
+    }
+
+    /** Leaving this destination inside FoxTune must silence it, even during a tab switch. */
     fun deactivate(tab: SiteTab) {
         if (active !== tab) return
         active = null
+        onPlaybackChanged?.invoke()
         if (tab.session.isOpen) {
+            tab.session.settings.setSuspendMediaWhenInactive(true)
+            tab.session.setPriorityHint(GeckoSession.PRIORITY_DEFAULT)
             tab.pause()
             if (tab.fullscreen) tab.session.exitFullScreen()
             runtime.webExtensionController.setTabActive(tab.session, false)
@@ -65,7 +108,10 @@ class GeckoViewManager(context: Context) {
 }
 
 @MainThread
-class SiteTab internal constructor(val service: MusicService) :
+class SiteTab internal constructor(
+    val service: MusicService,
+    private val mediaChanged: (SiteTab) -> Unit,
+) :
     GeckoSession.NavigationDelegate, GeckoSession.ProgressDelegate, GeckoSession.ContentDelegate,
     GeckoSession.PermissionDelegate, MediaSession.Delegate {
 
@@ -81,7 +127,14 @@ class SiteTab internal constructor(val service: MusicService) :
     var loadedUrl by mutableStateOf<String?>(null)
         private set
     private var canGoBack = false
-    private var media: MediaSession? = null
+    internal var media: MediaSession? = null
+        private set
+    internal var metadata: MediaSession.Metadata? = null
+        private set
+    internal var features = MediaSession.Feature.NONE
+        private set
+    internal var position: MediaSession.PositionState? = null
+        private set
     private var started = false
 
     init {
@@ -167,7 +220,8 @@ class SiteTab internal constructor(val service: MusicService) :
         fullscreen = false
         loading = false
         loadedUrl = null
-        if (session.isOpen) pause() else media = null
+        if (session.isOpen) pause()
+        clearMedia()
     }
 
     override fun onContentPermissionRequest(
@@ -178,11 +232,36 @@ class SiteTab internal constructor(val service: MusicService) :
     override fun onPlay(session: GeckoSession, mediaSession: MediaSession) {
         media = mediaSession
         playing = true
+        mediaChanged(this)
     }
-    override fun onPause(session: GeckoSession, mediaSession: MediaSession) { playing = false }
-    override fun onStop(session: GeckoSession, mediaSession: MediaSession) { playing = false }
-    override fun onDeactivated(session: GeckoSession, mediaSession: MediaSession) {
+    override fun onPause(session: GeckoSession, mediaSession: MediaSession) {
+        playing = false
+        mediaChanged(this)
+    }
+    override fun onStop(session: GeckoSession, mediaSession: MediaSession) = clearMedia()
+    override fun onDeactivated(session: GeckoSession, mediaSession: MediaSession) = clearMedia()
+
+    override fun onMetadata(session: GeckoSession, mediaSession: MediaSession, meta: MediaSession.Metadata) {
+        metadata = meta
+        if (playing) mediaChanged(this)
+    }
+
+    override fun onFeatures(session: GeckoSession, mediaSession: MediaSession, features: Long) {
+        this.features = features
+        if (playing) mediaChanged(this)
+    }
+
+    override fun onPositionState(session: GeckoSession, mediaSession: MediaSession, state: MediaSession.PositionState) {
+        position = state
+        if (playing) mediaChanged(this)
+    }
+
+    private fun clearMedia() {
         playing = false
         media = null
+        metadata = null
+        position = null
+        features = MediaSession.Feature.NONE
+        mediaChanged(this)
     }
 }

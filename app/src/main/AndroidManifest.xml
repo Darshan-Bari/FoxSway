@@ -37,6 +37,11 @@
         tools:targetApi="34">
 
         <service
+            android:name=".service.BrowserPlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <service
             android:name=".service.MediaPlaybackService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback">

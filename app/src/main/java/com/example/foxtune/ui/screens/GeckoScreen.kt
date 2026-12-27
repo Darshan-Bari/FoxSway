@@ -67,7 +67,7 @@ internal fun GeckoScreen(
                     startupError = "Couldn’t open the browser. Try again or open the site externally."
                 }
             }
-            override fun onStop(owner: LifecycleOwner) = engine.deactivate(tab)
+            override fun onStop(owner: LifecycleOwner) = engine.background(tab)
         }
         owner.lifecycle.addObserver(observer)
         onDispose {
@@ -77,7 +77,7 @@ internal fun GeckoScreen(
     }
 
     val fullscreen = tab?.fullscreen == true
-    val allowPip = fullscreen && tab?.playing == true && tab.failure == null
+    val allowPip = fullscreen && tab.playing && tab.failure == null
     DisposableEffect(view, allowPip) {
         val activity = context as? Activity
         if (!allowPip || Build.VERSION.SDK_INT < 31 || activity == null ||
