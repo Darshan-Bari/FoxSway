@@ -42,6 +42,11 @@ android {
     }
     packaging.jniLibs.useLegacyPackaging = true
 
+    // The optional test observer never ships in release builds or normal debug APKs.
+    if (providers.gradleProperty("siteProbe").orNull == "true") {
+        sourceSets.getByName("debug").assets.directories.add("src/siteProbe/assets")
+    }
+
     testOptions {
         managedDevices.localDevices.create("pixel2Api35") {
             device = "Pixel 2"
