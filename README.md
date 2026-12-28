@@ -85,7 +85,9 @@ git clone https://github.com/Darshan-Bari/FoxSway.git
 cd FoxSway
 ```
 
-Existing clones can switch to the new remote with `git remote set-url origin https://github.com/Darshan-Bari/FoxSway.git`. The Android application ID remains `com.example.foxtune` so an update signed with the same key keeps your settings, library and browser profile.
+Existing clones can switch to the new remote with `git remote set-url origin https://github.com/Darshan-Bari/FoxSway.git`.
+
+**Upgrading from an earlier build?** The Android application ID is now `com.example.foxsway`. Android installs it alongside the old package. Your settings, selected files and browser profile stay with the old app. In the new install, set up uBlock Origin again and reselect any local audio you want to use. Keep the old installation until you have checked the new one.
 
 The ARM64 release APK is **97.05 MB**. Plan for roughly 280 MB for the APK and extracted libraries, plus Android compilation, the Firefox profile and cache. See the [size measurements](tasks.md#build-measurements).
 
@@ -135,7 +137,7 @@ The test uses a fresh profile, requests the official extension through the Setti
 To compare the two live homepages before and after installing uBlock Origin, use a fresh managed emulator with internet access.
 
 ```powershell
-.\gradlew.bat "-PsiteProbe=true" "-Pandroid.testInstrumentationRunnerArguments.siteProbe=true" "-Pandroid.testInstrumentationRunnerArguments.class=com.example.foxtune.LiveSiteTest#compareSignedOutPages" :app:pixel2Api35DebugAndroidTest
+.\gradlew.bat "-PsiteProbe=true" "-Pandroid.testInstrumentationRunnerArguments.siteProbe=true" "-Pandroid.testInstrumentationRunnerArguments.class=com.example.foxsway.LiveSiteTest#compareSignedOutPages" :app:pixel2Api35DebugAndroidTest
 ```
 
 The first flag includes an observer in that debug build only. The observer has no blocking permission. The second flag enables the test. It requests two deliberately missing images per page, checks for response headers on the ordinary image and compares the EasyList-matching image before and after installation. The log reports aggregate request counts separately for each site. Only the control and test requests determine the result. Advertising-domain totals can vary between visits. This test checks request filtering on the homepages without loading a track or video. It cannot establish in-stream ad coverage.

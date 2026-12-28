@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.foxtune"
+    namespace = "com.example.foxsway"
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
 
     defaultConfig {
-        applicationId = "com.example.foxtune"
+        applicationId = "com.example.foxsway"
         minSdk = 26
         targetSdk = 35
         versionCode = 2

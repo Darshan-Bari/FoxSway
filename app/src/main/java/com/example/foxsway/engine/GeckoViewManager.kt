@@ -1,0 +1,276 @@
+package com.example.foxsway.engine
+
+import android.content.Context
+import android.content.Intent
+import android.util.Log
+import com.example.foxsway.service.BrowserPlaybackService
+import androidx.annotation.MainThread
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.example.foxsway.model.MusicService
+import org.mozilla.geckoview.AllowOrDeny
+import org.mozilla.geckoview.GeckoResult
+import org.mozilla.geckoview.GeckoRuntime
+import org.mozilla.geckoview.GeckoSession
+import org.mozilla.geckoview.GeckoSessionSettings
+import org.mozilla.geckoview.MediaSession
+import org.mozilla.geckoview.StorageController
+import org.mozilla.geckoview.WebRequestError
+
+/** Process scoped. Neither the runtime nor a retained tab may hold an Activity or a View. */
+@MainThread
+class GeckoViewManager(context: Context) {
+    val runtime: GeckoRuntime = GeckoRuntime.getDefault(context.applicationContext)
+    val blocker = UBlockManager(runtime.webExtensionController)
+    private val tabs = mutableMapOf<MusicService, SiteTab>()
+    private val app = context.applicationContext
+    private var active: SiteTab? = null
+    internal val playbackTab: SiteTab?
+        get() = active?.takeIf { it.session.isOpen && it.failure == null && it.media?.isActive == true }
+    internal var onPlaybackChanged: (() -> Unit)? = null
+
+    private fun mediaChanged(tab: SiteTab) {
+        if (active !== tab) {
+            if (tab.playing) tab.pause()
+            return
+        }
+        tab.prioritizePlayback(tab.playing)
+        val listener = onPlaybackChanged
+        if (listener != null) {
+            listener()
+        } else if (tab.playing) {
+            // Start while the user is playing media in the visible browser, before Home.
+            try {
+                app.startForegroundService(Intent(app, BrowserPlaybackService::class.java))
+            } catch (error: IllegalStateException) {
+                Log.w("FoxSway", "Android declined background media service startup", error)
+            }
+        }
+    }
+    val canEnterPictureInPicture: Boolean
+        get() = active?.let { it.fullscreen && it.playing && it.failure == null } == true
+
+    fun tab(service: MusicService): SiteTab {
+        require(service.usesGecko)
+        return tabs.getOrPut(service) { SiteTab(service, ::mediaChanged) }
+    }
+
+    fun activate(tab: SiteTab) {
+        if (active !== tab) active?.let(::deactivate)
+        tabs[tab.service] = tab
+        tab.open(runtime)
+        active = tab
+        // Gecko may hide the compositor before the activity's onStop callback.
+        tab.session.settings.setSuspendMediaWhenInactive(false)
+        tab.session.setActive(true)
+        runtime.webExtensionController.setTabActive(tab.session, true)
+    }
+
+    /** GeckoView already deactivates its compositor when Android destroys the surface. */
+    fun background(tab: SiteTab) {
+        if (active !== tab) return
+        // A second setActive(false) would flush page state and post another memory-pressure
+        // event. Preserve the selected player and let GeckoView handle surface visibility.
+        if (playbackTab !== tab) deactivate(tab)
+    }
+
+    /** Leaving this destination inside FoxSway must silence it, even during a tab switch. */
+    fun deactivate(tab: SiteTab) {
+        if (active !== tab) return
+        active = null
+        onPlaybackChanged?.invoke()
+        if (tab.session.isOpen) {
+            tab.session.settings.setSuspendMediaWhenInactive(true)
+            tab.prioritizePlayback(false)
+            tab.pause()
+            if (tab.fullscreen) tab.session.exitFullScreen()
+            runtime.webExtensionController.setTabActive(tab.session, false)
+            tab.session.setActive(false)
+        }
+    }
+
+    fun closeInactive() {
+        tabs.entries.removeAll { (_, tab) ->
+            // An outgoing Compose screen can still own the native display during a transition.
+            // Never tear down its window until GeckoView.releaseSession() has detached it.
+            if (tab === active || tab.session.textInput.view != null) false else {
+                if (tab.session.isOpen) tab.session.close()
+                true
+            }
+        }
+    }
+
+    fun clearCache(): GeckoResult<Void> =
+        runtime.storageController.clearData(StorageController.ClearFlags.ALL_CACHES)
+}
+
+@MainThread
+class SiteTab internal constructor(
+    val service: MusicService,
+    private val mediaChanged: (SiteTab) -> Unit,
+) :
+    GeckoSession.NavigationDelegate, GeckoSession.ProgressDelegate, GeckoSession.ContentDelegate,
+    GeckoSession.PermissionDelegate, MediaSession.Delegate {
+
+    val session = GeckoSession(GeckoSessionSettings.Builder().suspendMediaWhenInactive(true).build())
+    var loading by mutableStateOf(true)
+        private set
+    var failure by mutableStateOf<String?>(null)
+        private set
+    var fullscreen by mutableStateOf(false)
+        private set
+    var playing by mutableStateOf(false)
+        private set
+    var loadedUrl by mutableStateOf<String?>(null)
+        private set
+    private var canGoBack = false
+    internal var media: MediaSession? = null
+        private set
+    internal var metadata: MediaSession.Metadata? = null
+        private set
+    internal var features = MediaSession.Feature.NONE
+        private set
+    internal var position: MediaSession.PositionState? = null
+        private set
+    private var started = false
+    private var prioritized = false
+
+    internal fun prioritizePlayback(enabled: Boolean) {
+        if (!session.isOpen || prioritized == enabled) return
+        session.setPriorityHint(if (enabled) GeckoSession.PRIORITY_HIGH else GeckoSession.PRIORITY_DEFAULT)
+        prioritized = enabled
+    }
+
+    init {
+        session.navigationDelegate = this
+        session.progressDelegate = this
+        session.contentDelegate = this
+        session.permissionDelegate = this
+        session.mediaSessionDelegate = this
+    }
+
+    internal fun open(runtime: GeckoRuntime) {
+        if (!session.isOpen) {
+            session.open(runtime)
+            prioritized = false
+            canGoBack = false
+            started = false
+        }
+    }
+
+    fun start(requested: String? = null) {
+        if (requested == null && started && failure == null) return
+        val url = requested?.takeIf(service::allowsPage) ?: service.url
+        failure = null
+        loading = true
+        started = true
+        session.loadUri(url)
+    }
+
+    fun goBack(): Boolean {
+        if (!session.isOpen || failure != null) return false
+        when {
+            fullscreen -> session.exitFullScreen()
+            canGoBack -> session.goBack()
+            else -> return false
+        }
+        return true
+    }
+
+    fun pause() {
+        media?.takeIf { it.isActive }?.pause()
+        playing = false
+    }
+
+    override fun onLoadRequest(
+        session: GeckoSession, request: GeckoSession.NavigationDelegate.LoadRequest,
+    ): GeckoResult<AllowOrDeny> {
+        if (service.allowsPage(request.uri)) return GeckoResult.allow()
+        fail("This page requires an external browser. Continue from the service homepage there.")
+        return GeckoResult.deny()
+    }
+
+    override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) {
+        this.canGoBack = canGoBack
+    }
+
+    override fun onLoadError(session: GeckoSession, uri: String?, error: WebRequestError): GeckoResult<String>? {
+        fail("The site couldn’t load. Check your connection and try again.")
+        return null
+    }
+
+    override fun onPageStart(session: GeckoSession, url: String) {
+        loading = true
+    }
+
+    override fun onPageStop(session: GeckoSession, success: Boolean) {
+        loading = false
+        if (!success && failure == null) fail("The page didn’t finish loading. Try again.")
+    }
+
+    override fun onLocationChange(
+        session: GeckoSession, url: String?,
+        perms: List<GeckoSession.PermissionDelegate.ContentPermission>, hasUserGesture: Boolean,
+    ) {
+        if (url != null && service.allowsPage(url)) loadedUrl = url
+    }
+
+    override fun onFullScreen(session: GeckoSession, fullScreen: Boolean) { fullscreen = fullScreen }
+    override fun onCrash(session: GeckoSession) = fail("The browser stopped. Retry to reopen this site.")
+    override fun onKill(session: GeckoSession) = fail("Android closed this page to free memory. Tap Retry.")
+    override fun onCloseRequest(session: GeckoSession) = fail("The site closed this page.")
+
+    private fun fail(message: String) {
+        failure = message
+        fullscreen = false
+        loading = false
+        loadedUrl = null
+        if (session.isOpen) pause()
+        clearMedia()
+    }
+
+    override fun onContentPermissionRequest(
+        session: GeckoSession, perm: GeckoSession.PermissionDelegate.ContentPermission,
+    ): GeckoResult<Int> = GeckoResult.fromValue(GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY)
+
+    override fun onActivated(session: GeckoSession, mediaSession: MediaSession) {
+        if (session.isOpen && failure == null) media = mediaSession
+    }
+    override fun onPlay(session: GeckoSession, mediaSession: MediaSession) {
+        if (!session.isOpen || failure != null) return
+        media = mediaSession
+        playing = true
+        mediaChanged(this)
+    }
+    override fun onPause(session: GeckoSession, mediaSession: MediaSession) {
+        playing = false
+        mediaChanged(this)
+    }
+    override fun onStop(session: GeckoSession, mediaSession: MediaSession) = clearMedia()
+    override fun onDeactivated(session: GeckoSession, mediaSession: MediaSession) = clearMedia()
+
+    override fun onMetadata(session: GeckoSession, mediaSession: MediaSession, meta: MediaSession.Metadata) {
+        metadata = meta
+        if (playing) mediaChanged(this)
+    }
+
+    override fun onFeatures(session: GeckoSession, mediaSession: MediaSession, features: Long) {
+        this.features = features
+        if (playing) mediaChanged(this)
+    }
+
+    override fun onPositionState(session: GeckoSession, mediaSession: MediaSession, state: MediaSession.PositionState) {
+        position = state
+        if (playing) mediaChanged(this)
+    }
+
+    private fun clearMedia() {
+        playing = false
+        media = null
+        metadata = null
+        position = null
+        features = MediaSession.Feature.NONE
+        mediaChanged(this)
+    }
+}

@@ -2,14 +2,14 @@
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut android:shortcutId="youtube" android:icon="@drawable/youtube"
         android:shortcutShortLabel="@string/shortcut_youtube">
-        <intent android:action="com.example.foxtune.YOUTUBE"
-            android:targetPackage="com.example.foxtune"
-            android:targetClass="com.example.foxtune.MainActivity" />
+        <intent android:action="com.example.foxsway.YOUTUBE"
+            android:targetPackage="com.example.foxsway"
+            android:targetClass="com.example.foxsway.MainActivity" />
     </shortcut>
     <shortcut android:shortcutId="youtube_music" android:icon="@drawable/yt_music"
         android:shortcutShortLabel="@string/shortcut_music">
-        <intent android:action="com.example.foxtune.MUSIC"
-            android:targetPackage="com.example.foxtune"
-            android:targetClass="com.example.foxtune.MainActivity" />
+        <intent android:action="com.example.foxsway.MUSIC"
+            android:targetPackage="com.example.foxsway"
+            android:targetClass="com.example.foxsway.MainActivity" />
     </shortcut>
 </shortcuts>

@@ -55,7 +55,7 @@ Goal — open the real YouTube and YouTube Music websites inside FoxSway with Mo
 
 All 25 JVM tests passed. Android lint reported zero errors and 32 warnings. The ARM64 debug APK passed Android's signature verifier. The Gradle release outputs are unsigned. The optional site probe is absent from all six standard debug and release APKs. Physical ARM64 verification is still pending.
 
-All six `HomeNavigationTest` checks passed on Android 15, including the app label, adaptive foreground and monochrome layer. The emulator displayed the FoxSway icon in the [app drawer](images/foxsway-launcher.png) and the matching wordmark on [Home](images/foxsway-home.png). The app keeps its existing Android package, shortcut actions and storage keys.
+The Android 15 emulator displayed the FoxSway icon in the [app drawer](images/foxsway-launcher.png) and the matching wordmark on [Home](images/foxsway-home.png). The application ID and namespace are now `com.example.foxsway`. Both shortcuts target the new package. Android keeps its private storage separate from older installations.
 
 On the API 35 managed emulator, YouTube and YouTube Music both reached their approved HTTPS destinations in GeckoView. Spotify opened in WebView. All three views detached on return to Home. The local Media3 test verified screen-off playback, pause, seek, resume, saved position and stop. The original 12 Android tests passed across separate runs. A headless graphics stall interrupted the combined run, so browser checks also ran directly through Android instrumentation.
 
