@@ -38,7 +38,7 @@ class GeckoPlaybackTest {
         <!doctype html>
         <meta name="viewport" content="width=device-width,initial-scale=1">
         <audio id="player" loop></audio>
-        <button style="position:fixed;inset:0" onclick="player.play(); document.documentElement.requestFullscreen()">Play</button>
+        <button style="position:fixed;inset:0" onclick="document.title='tapped'; player.play(); document.documentElement.requestFullscreen()">Play</button>
         <script>
           const samples = 60 * 8000;
           const wav = new Uint8Array(44 + samples);
@@ -74,6 +74,7 @@ class GeckoPlaybackTest {
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val position = AtomicLong()
         val ready = AtomicBoolean()
+        val tapped = AtomicBoolean()
         val root = compose.activity.window.decorView
         val tab = compose.runOnUiThread {
             root.keepScreenOn = true
@@ -114,6 +115,7 @@ class GeckoPlaybackTest {
                         tab.onFullScreen(session, fullScreen)
                     }
                     override fun onTitleChange(session: GeckoSession, title: String?) {
+                        if (title == "tapped") tapped.set(true)
                         title?.removePrefix("position-")?.toLongOrNull()?.let(position::set)
                     }
                 }
@@ -133,7 +135,18 @@ class GeckoPlaybackTest {
                 }
             }
             compose.waitUntil(45_000) { compose.runOnUiThread { root.hasWindowFocus() } }
-            assertTrue(device.click(device.displayWidth / 2, device.displayHeight / 2))
+            // A cold compositor may accept Android input before the document has a hit target.
+            // Retry only undelivered taps. Never restart a player to pass the background checks.
+            for (attempt in 1..3) {
+                assertTrue(compose.runOnUiThread { root.hasWindowFocus() })
+                assertTrue(device.click(device.displayWidth / 2, device.displayHeight / 2))
+                val deadline = SystemClock.elapsedRealtime() + 4_000
+                while (!tapped.get() && position.get() == 0L && SystemClock.elapsedRealtime() < deadline) {
+                    SystemClock.sleep(100)
+                }
+                if (tapped.get() || position.get() > 0) break
+            }
+            assertTrue("Play tap never reached the page", tapped.get() || position.get() > 0)
             compose.waitUntil(45_000) { tab.playing }
             if (service == MusicService.YOUTUBE) {
                 compose.waitUntil(30_000) { tab.fullscreen }
@@ -181,12 +194,20 @@ class GeckoPlaybackTest {
         }
         await("browser notification") { browserController(app) != null }
         val remote = checkNotNull(browserController(app))
-        device.pressHome()
+        // Check Android Home separately, before turning the display off. A single
+        // combined wait could otherwise hide a pause during the transition.
+        assertTrue(device.pressHome())
+        await("minimized activity") { device.currentPackageName != app.packageName }
+        val minimized = position.get()
+        await("minimized page playback") { position.get() >= minimized + 5_000 }
+        assertTrue(device.isScreenOn)
+        val afterHome = position.get()
+        Log.i("FoxTuneQA", "Gecko minimized positionMs=$minimized..$afterHome")
         device.sleep()
         assertFalse(device.isScreenOn)
         val before = position.get()
         // Read real HTMLMediaElement.currentTime, independent of Android's extrapolated clock.
-        await("screen-off page playback") { position.get() >= before + 5_000 }
+        await("screen-off page playback") { position.get() >= before + 10_000 }
         assertFalse(device.isScreenOn)
         val after = position.get()
         remote.transportControls.pause()
@@ -203,6 +224,19 @@ class GeckoPlaybackTest {
         device.executeShellCommand("wm dismiss-keyguard")
         app.startActivity(Intent(app, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        await("return from lock screen") { device.currentPackageName == app.packageName }
+        val foreground = position.get()
+        await("resumed foreground playback") { position.get() >= foreground + 1_000 }
+
+        // Lock directly from the playing tab as well, without pressing Home first.
+        device.sleep()
+        val direct = position.get()
+        await("direct screen lock") { position.get() >= direct + 5_000 }
+        assertFalse(device.isScreenOn)
+        Log.i("FoxTuneQA", "Gecko direct lock positionMs=$direct..${position.get()}")
+        device.wakeUp()
+        device.executeShellCommand("wm dismiss-keyguard")
+        await("unlock into the same tab") { device.currentPackageName == app.packageName }
         compose.waitForIdle()
     }
 }
