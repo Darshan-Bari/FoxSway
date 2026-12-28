@@ -20,9 +20,58 @@ import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.mozilla.geckoview.GeckoSession
+import org.mozilla.geckoview.GeckoView
 
 class GeckoBrowserTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+
+    @Test fun memoryPressureWaitsForTheOutgoingGeckoViewToReleaseItsDisplay() {
+        assumeTrue(Build.HARDWARE in setOf("ranchu", "goldfish"))
+        compose.runOnUiThread {
+            val engine = (compose.activity.application as FoxTuneApplication).gecko
+            val tab = engine.tab(MusicService.YOUTUBE_MUSIC)
+            engine.activate(tab)
+            val view = GeckoView(compose.activity)
+            view.setSession(tab.session)
+            try {
+                engine.deactivate(tab)
+                engine.closeInactive()
+                assertTrue(tab.session.isOpen)
+                assertSame(tab, engine.tab(tab.service))
+            } finally {
+                view.releaseSession()
+                engine.closeInactive()
+            }
+            assertFalse(tab.session.isOpen)
+        }
+    }
+
+    @Test fun aLostRendererCanBeReopenedWithoutKeepingMediaOrFullscreen() {
+        assumeTrue(Build.HARDWARE in setOf("ranchu", "goldfish"))
+        compose.runOnUiThread {
+            val engine = (compose.activity.application as FoxTuneApplication).gecko
+            val tab = engine.tab(MusicService.YOUTUBE_MUSIC)
+            engine.activate(tab)
+            try {
+                for (crash in listOf(true, false)) {
+                    tab.onFullScreen(tab.session, true)
+                    // Gecko closes its native window before delivering either callback.
+                    tab.session.close()
+                    if (crash) tab.onCrash(tab.session) else tab.onKill(tab.session)
+                    assertNotNull(tab.failure)
+                    assertFalse(tab.fullscreen)
+                    assertFalse(tab.playing)
+                    assertFalse(tab.goBack())
+                    engine.deactivate(tab)
+                    engine.activate(tab)
+                    assertTrue(tab.session.isOpen)
+                }
+            } finally {
+                engine.deactivate(tab)
+                engine.closeInactive()
+            }
+        }
+    }
 
     @Test fun tabsAreDistinctReusedAndClosedOnMemoryPressure() {
         assumeTrue(Build.HARDWARE in setOf("ranchu", "goldfish"))

@@ -27,7 +27,7 @@ class GeckoViewManager(context: Context) {
     private val app = context.applicationContext
     private var active: SiteTab? = null
     internal val playbackTab: SiteTab?
-        get() = active?.takeIf { it.media?.isActive == true && it.failure == null }
+        get() = active?.takeIf { it.session.isOpen && it.failure == null && it.media?.isActive == true }
     internal var onPlaybackChanged: (() -> Unit)? = null
 
     private fun mediaChanged(tab: SiteTab) {
@@ -35,9 +35,7 @@ class GeckoViewManager(context: Context) {
             if (tab.playing) tab.pause()
             return
         }
-        if (tab.session.isOpen) {
-            tab.session.setPriorityHint(if (tab.playing) GeckoSession.PRIORITY_HIGH else GeckoSession.PRIORITY_DEFAULT)
-        }
+        tab.prioritizePlayback(tab.playing)
         val listener = onPlaybackChanged
         if (listener != null) {
             listener()
@@ -69,14 +67,12 @@ class GeckoViewManager(context: Context) {
         runtime.webExtensionController.setTabActive(tab.session, true)
     }
 
-    /** Android Home / screen off. Keep the selected media session attached. */
+    /** GeckoView already deactivates its compositor when Android destroys the surface. */
     fun background(tab: SiteTab) {
         if (active !== tab) return
-        if (playbackTab === tab) {
-            tab.session.setActive(false)
-        } else {
-            deactivate(tab)
-        }
+        // A second setActive(false) would flush page state and post another memory-pressure
+        // event. Preserve the selected player and let GeckoView handle surface visibility.
+        if (playbackTab !== tab) deactivate(tab)
     }
 
     /** Leaving this destination inside FoxTune must silence it, even during a tab switch. */
@@ -86,7 +82,7 @@ class GeckoViewManager(context: Context) {
         onPlaybackChanged?.invoke()
         if (tab.session.isOpen) {
             tab.session.settings.setSuspendMediaWhenInactive(true)
-            tab.session.setPriorityHint(GeckoSession.PRIORITY_DEFAULT)
+            tab.prioritizePlayback(false)
             tab.pause()
             if (tab.fullscreen) tab.session.exitFullScreen()
             runtime.webExtensionController.setTabActive(tab.session, false)
@@ -96,7 +92,9 @@ class GeckoViewManager(context: Context) {
 
     fun closeInactive() {
         tabs.entries.removeAll { (_, tab) ->
-            if (tab === active) false else {
+            // An outgoing Compose screen can still own the native display during a transition.
+            // Never tear down its window until GeckoView.releaseSession() has detached it.
+            if (tab === active || tab.session.textInput.view != null) false else {
                 if (tab.session.isOpen) tab.session.close()
                 true
             }
@@ -136,6 +134,13 @@ class SiteTab internal constructor(
     internal var position: MediaSession.PositionState? = null
         private set
     private var started = false
+    private var prioritized = false
+
+    internal fun prioritizePlayback(enabled: Boolean) {
+        if (!session.isOpen || prioritized == enabled) return
+        session.setPriorityHint(if (enabled) GeckoSession.PRIORITY_HIGH else GeckoSession.PRIORITY_DEFAULT)
+        prioritized = enabled
+    }
 
     init {
         session.navigationDelegate = this
@@ -148,6 +153,7 @@ class SiteTab internal constructor(
     internal fun open(runtime: GeckoRuntime) {
         if (!session.isOpen) {
             session.open(runtime)
+            prioritized = false
             canGoBack = false
             started = false
         }
@@ -228,8 +234,11 @@ class SiteTab internal constructor(
         session: GeckoSession, perm: GeckoSession.PermissionDelegate.ContentPermission,
     ): GeckoResult<Int> = GeckoResult.fromValue(GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY)
 
-    override fun onActivated(session: GeckoSession, mediaSession: MediaSession) { media = mediaSession }
+    override fun onActivated(session: GeckoSession, mediaSession: MediaSession) {
+        if (session.isOpen && failure == null) media = mediaSession
+    }
     override fun onPlay(session: GeckoSession, mediaSession: MediaSession) {
+        if (!session.isOpen || failure != null) return
         media = mediaSession
         playing = true
         mediaChanged(this)
