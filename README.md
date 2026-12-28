@@ -1,10 +1,13 @@
 <h1 align="center"><img src="branding/foxsway/foxsway-lockup.png" alt="FoxSway" width="520"></h1>
 
-FoxSway opens the original YouTube and YouTube Music websites in a compact Android browser built with Kotlin, Jetpack Compose and Mozilla GeckoView. Spotify uses a separate Android WebView when opened inside FoxSway. A native player handles files you choose from your device.
+<p align="center">
+  <strong>YouTube and YouTube Music in an Android browser with optional uBlock Origin.</strong><br>
+  <a href="#set-up-the-browser">Get started</a> · <a href="#keep-the-browser-playing">Background playback</a> · <a href="#build">Build</a> · <a href="tasks.md">Test results</a> · <a href="branding/foxsway/">Artwork</a>
+</p>
 
-FoxTune is now **FoxSway**. The Android application ID remains `com.example.foxtune` so an update signed with the same key keeps your settings, library and browser profile. See the [logo and Android artwork](branding/foxsway/).
+FoxSway opens the original websites in Mozilla GeckoView. Start a song, switch apps or lock your screen, and use Android’s media controls while the site keeps playing. You can also share a YouTube link directly to FoxSway.
 
-The ARM64 release APK is **97.05 MB**. The build checks it against a 120 MB budget. Plan for roughly 280 MB on the device for the APK and extracted libraries, plus Android compilation, the Firefox profile and cache. See the [size breakdown and verification checklist](tasks.md).
+The Android app uses Kotlin and Jetpack Compose. The two YouTube tabs share one GeckoView profile. Spotify uses a separate Android WebView, and Media3 plays audio files you choose from your device.
 
 <p align="center">
   <img src="images/foxsway-home.png" width="245" alt="FoxSway home screen with YouTube, YouTube Music, Spotify and extension settings">
@@ -74,6 +77,17 @@ These legacy filters and counters have no effect on the GeckoView tabs or uBlock
 - Counters measure blocked WebView subresource requests, including analytics. They cannot measure ads removed or filter other apps, browser tabs or media served from the same host as the content.
 
 ## Build
+
+Clone the repository or open it in Android Studio.
+
+```sh
+git clone https://github.com/Darshan-Bari/FoxSway.git
+cd FoxSway
+```
+
+Existing clones can switch to the new remote with `git remote set-url origin https://github.com/Darshan-Bari/FoxSway.git`. The Android application ID remains `com.example.foxtune` so an update signed with the same key keeps your settings, library and browser profile.
+
+The ARM64 release APK is **97.05 MB**. Plan for roughly 280 MB for the APK and extracted libraries, plus Android compilation, the Firefox profile and cache. See the [size measurements](tasks.md#build-measurements).
 
 Use JDK 21 for the Gradle daemon, Android SDK Platform 37.2 and SDK Build Tools. The first build downloads GeckoView from Mozilla Maven. The app targets API 35 and runs on Android 8.0 (API 26) or newer. Java and Kotlin bytecode target JVM 17. Use the checked-in Gradle wrapper.
 
