@@ -1,6 +1,6 @@
-# FoxTune implementation tasks
+# FoxSway implementation tasks
 
-Goal — open the real YouTube and YouTube Music websites inside FoxTune with Mozilla GeckoView and optional, genuine uBlock Origin. Keep the existing local player available. No playlist redesign.
+Goal — open the real YouTube and YouTube Music websites inside FoxSway with Mozilla GeckoView and optional, genuine uBlock Origin. Keep the existing local player available. No playlist redesign.
 
 ## 1. Set the size budget and add GeckoView
 
@@ -26,7 +26,7 @@ Goal — open the real YouTube and YouTube Music websites inside FoxTune with Mo
 
 - [x] Connect the existing Compose UI, local player, service launch preferences and browser settings.
 - [x] Add direct launch shortcuts, handle supported shared links and provide cache management.
-- [x] Verify a browser media session, fullscreen, Android Back, picture-in-picture eligibility and pause on FoxTune’s own Home screen.
+- [x] Verify a browser media session, fullscreen, Android Back, picture-in-picture eligibility and pause on FoxSway’s own Home screen.
 - [x] Preserve the selected media session on Android Home and screen lock. Provide a foreground service, lock-screen controls, audio focus handling and pause on headphone disconnect.
 
 ## 5. Verify and document
@@ -44,7 +44,7 @@ Goal — open the real YouTube and YouTube Music websites inside FoxTune with Mo
 ## 6. Release checks on a physical ARM64 phone
 
 - [ ] Measure storage after installation, after enabling uBlock Origin and after 30 minutes of browsing. Clear the cache and confirm the add-on is still enabled.
-- [ ] Cold-start both shortcuts, switch between YouTube and Music, then force-stop and reopen FoxTune. Confirm extension settings persist and no hidden tab plays audio.
+- [ ] Cold-start both shortcuts, switch between YouTube and Music, then force-stop and reopen FoxSway. Confirm extension settings persist and no hidden tab plays audio.
 - [ ] With media you have permission to play on each site, check Android Home, app switching, direct screen lock, track transitions and lock-screen controls. Record the phone model, Android version and whether the service permits background playback.
 - [ ] Check seeking, fullscreen rotation, Back, picture-in-picture, headphone disconnect, audio interruptions and battery use.
 - [ ] Check in-stream ad behavior on permitted media with a comparable control. A run without an ad opportunity is inconclusive.
@@ -53,7 +53,9 @@ Goal — open the real YouTube and YouTube Music websites inside FoxTune with Mo
 
 ## Emulator results
 
-All 25 JVM tests passed. Android lint reported zero errors and 44 warnings. The ARM64 debug APK passed Android's signature verifier. The Gradle release outputs are unsigned. A local optimized ARM64 test copy signed with the Android debug certificate measured 98,508,092 bytes and passed APK Signature Scheme v2 and v3 verification. It has not been tested on ARM64 hardware. The optional site probe is absent from all six standard debug and release APKs.
+All 25 JVM tests passed. Android lint reported zero errors and 32 warnings. The ARM64 debug APK passed Android's signature verifier. The Gradle release outputs are unsigned. The optional site probe is absent from all six standard debug and release APKs. Physical ARM64 verification is still pending.
+
+All six `HomeNavigationTest` checks passed on Android 15, including the app label, adaptive foreground and monochrome layer. The emulator displayed the FoxSway icon in the [app drawer](images/foxsway-launcher.png) and the matching wordmark on [Home](images/foxsway-home.png). The app keeps its existing Android package, shortcut actions and storage keys.
 
 On the API 35 managed emulator, YouTube and YouTube Music both reached their approved HTTPS destinations in GeckoView. Spotify opened in WebView. All three views detached on return to Home. The local Media3 test verified screen-off playback, pause, seek, resume, saved position and stop. The original 12 Android tests passed across separate runs. A headless graphics stall interrupted the combined run, so browser checks also ran directly through Android instrumentation.
 
@@ -61,7 +63,7 @@ With the extension installed, the standard debug build cold-started both shortcu
 
 ### Background audio
 
-Use Android Home, switch apps or lock the screen to leave audio running. Choosing Home inside FoxTune or switching services pauses the selected page. The Android media notification and lock screen use the page’s media session. Controls expire after two minutes of pause.
+Use Android Home, switch apps or lock the screen to leave audio running. Choosing Home inside FoxSway or switching services pauses the selected page. The Android media notification and lock screen use the page’s media session. Controls expire after two minutes of pause.
 
 The GeckoView tests use a local page with a 100 Hz test signal. They check the media element’s playback clock independently of Android’s estimated position. Back exits fullscreen, while in-app Home pauses playback and dismisses the browser notification. The fullscreen test checks picture-in-picture eligibility without opening a system window.
 
@@ -97,10 +99,14 @@ The ARM64 budget is for one compressed release APK. Each APK contains one engine
 
 | Device | Debug APK | Unsigned release APK |
 | --- | ---: | ---: |
-| ARM64 | 119.05 MB | 98.46 MB |
-| ARM 32-bit | 113.47 MB | 95.49 MB |
-| x86-64 emulator | 126.04 MB | 103.67 MB |
+| ARM64 | 118.95 MB | 97.05 MB |
+| ARM 32-bit | 113.37 MB | 94.09 MB |
+| x86-64 emulator | 125.94 MB | 102.26 MB |
 
-The ARM64 release measured 98,457,329 bytes, up 1,780 bytes from the 98,455,549-byte GeckoView build before background playback. The compressed APK plus 182,857,456 bytes of unpacked native libraries totals about 281 MB before Android compilation, extension and browsing data. This is an estimate for a sideloaded installation. On the x86-64 test device the debug app directory measured 320,952 KiB before profile data. A separate x86-64 debug run measured 81,604 KiB of app data after the four homepage loads and extension install, including 76,224 KiB in the Mozilla profile. This includes both browsing and extension data. The optional extension is fetched separately from Mozilla. Its filters and the site cache grow independently.
+The FoxSway ARM64 release measured 97,049,221 bytes, down 1,408,108 bytes from the previous 98,457,329-byte build. The launcher now shares vector artwork with the app. The compressed APK plus 182,857,456 bytes of unpacked native libraries totals about 280 MB before Android compilation, extension and browsing data. This is an estimate for a sideloaded installation.
+
+For comparison, a test copy of the previous optimized build signed with the Android debug certificate measured 98,508,092 bytes and passed APK Signature Scheme v2 and v3 verification.
+
+On the earlier x86-64 test device the debug app directory measured 320,952 KiB before profile data. A separate x86-64 debug run measured 81,604 KiB of app data after the four homepage loads and extension install, including 76,224 KiB in the Mozilla profile. This includes both browsing and extension data. The optional extension is fetched separately from Mozilla. Its filters and the site cache grow independently.
 
 The build pins GeckoView 162.0.20261218144139, builds against SDK 37.2, and still targets API 35 with a minimum of 26. The Gradle plugin warns that its tested compile SDK is 37.0. Retest after each browser update.

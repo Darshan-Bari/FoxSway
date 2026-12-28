@@ -1,27 +1,34 @@
-# FoxTune
+<h1 align="center"><img src="branding/foxsway/foxsway-lockup.png" alt="FoxSway" width="520"></h1>
 
-FoxTune opens the original YouTube and YouTube Music websites in a compact Android browser built with Kotlin, Jetpack Compose and Mozilla GeckoView. Spotify uses a separate Android WebView when opened inside FoxTune. A native player handles files you choose from your device.
+FoxSway opens the original YouTube and YouTube Music websites in a compact Android browser built with Kotlin, Jetpack Compose and Mozilla GeckoView. Spotify uses a separate Android WebView when opened inside FoxSway. A native player handles files you choose from your device.
 
-The ARM64 release APK is **98.46 MB**. The build checks it against a 120 MB budget. Plan for roughly 281 MB on the device for the APK and extracted libraries, plus Android compilation, the Firefox profile and cache. See the [size breakdown and verification checklist](tasks.md).
+FoxTune is now **FoxSway**. The Android application ID remains `com.example.foxtune` so an update signed with the same key keeps your settings, library and browser profile. See the [logo and Android artwork](branding/foxsway/).
+
+The ARM64 release APK is **97.05 MB**. The build checks it against a 120 MB budget. Plan for roughly 280 MB on the device for the APK and extracted libraries, plus Android compilation, the Firefox profile and cache. See the [size breakdown and verification checklist](tasks.md).
+
+<p align="center">
+  <img src="images/foxsway-home.png" width="245" alt="FoxSway home screen with YouTube, YouTube Music, Spotify and extension settings">
+  <img src="images/foxsway-launcher.png" width="245" alt="FoxSway icon in the Android 15 app drawer">
+</p>
 
 ## Set up the browser
 
 1. Open the **uBlock Origin** card on Home or open **Settings**. Choose **Get uBlock Origin**.
-2. Review the permissions for [uBlock Origin by Raymond Hill](https://addons.mozilla.org/firefox/addon/ublock-origin/). Choose **Allow and install** to install it in the FoxTune profile. Cancelling leaves both websites usable without the add-on.
+2. Review the permissions for [uBlock Origin by Raymond Hill](https://addons.mozilla.org/firefox/addon/ublock-origin/). Choose **Allow and install** to install it in the FoxSway profile. Cancelling leaves both websites usable without the add-on.
 3. Wait for **Enabled** and a version number, then tap **YouTube** or **YouTube Music**. The first page may take longer to open while uBlock Origin prepares its filters. Refresh any previously open page after changing the extension. Settings also provides an update check, a switch and removal.
-4. Use the floating menu for **Home**, **Refresh** or **Browser**. The two sites keep separate tabs in the same profile while FoxTune is running. Inactive pages may be discarded under memory pressure. Press and hold the Android launcher icon for direct shortcuts.
+4. Use the floating menu for **Home**, **Refresh** or **Browser**. The two sites keep separate tabs in the same profile while FoxSway is running. Inactive pages may be discarded under memory pressure. Press and hold the Android launcher icon for direct shortcuts.
 
-Use Android’s **Share** menu with a public YouTube or YouTube Music watch, playlist, live, Shorts, channel or supported artist link. FoxTune keeps the content identifier and drops tracking parameters, fragments and timestamps. It rejects unsupported hosts, redirects and non-HTTPS input.
+Use Android’s **Share** menu with a public YouTube or YouTube Music watch, playlist, live, Shorts, channel or supported artist link. FoxSway keeps the content identifier and drops tracking parameters, fragments and timestamps. It rejects unsupported hosts, redirects and non-HTTPS input.
 
-GeckoView downloads the extension from Mozilla Add-ons on request, verifies its signature and prompts for permissions. FoxTune checks the extension ID before approval. The extension controls its own filters. Enabling it does not guarantee a particular page or video will work. YouTube [describes its policy on ad blocking](https://support.google.com/youtube/answer/14129599). For sign-in, use the provider app or external browser. Those sessions do not transfer into FoxTune.
+GeckoView downloads the extension from Mozilla Add-ons on request, verifies its signature and prompts for permissions. FoxSway checks the extension ID before approval. The extension controls its own filters. Enabling it does not guarantee a particular page or video will work. YouTube [describes its policy on ad blocking](https://support.google.com/youtube/answer/14129599). For sign-in, use the provider app or external browser. Those sessions do not transfer into FoxSway.
 
 ## Keep the browser playing
 
-Open **YouTube Music** or **YouTube** inside FoxTune and start playback. Swipe to Android Home, switch apps or lock the screen. FoxTune keeps the current Gecko media session and provides Android media controls while the page plays. Tap the notification to return. Pause and resume work through the system media session. Seek and skip depend on what the page supports. Paused controls expire after two minutes.
+Open **YouTube Music** or **YouTube** inside FoxSway and start playback. Swipe to Android Home, switch apps or lock the screen. FoxSway keeps the current Gecko media session and provides Android media controls while the page plays. Tap the notification to return. Pause and resume work through the system media session. Seek and skip depend on what the page supports. Paused controls expire after two minutes.
 
-Choosing **Home** in FoxTune’s floating menu or switching to another service pauses the old tab. Swiping FoxTune away from Recents stops the browser session. On compatible devices, leaving a playing fullscreen video requests picture-in-picture.
+Choosing **Home** in FoxSway’s floating menu or switching to another service pauses the old tab. Swiping FoxSway away from Recents stops the browser session. On compatible devices, leaving a playing fullscreen video requests picture-in-picture.
 
-The website can still pause its own player. Availability depends on the service, account and region. See [YouTube Music’s background playback requirements](https://support.google.com/youtubemusic/answer/9266556?hl=en). FoxTune cannot grant Premium features.
+The website can still pause its own player. Availability depends on the service, account and region. See [YouTube Music’s background playback requirements](https://support.google.com/youtubemusic/answer/9266556?hl=en). FoxSway cannot grant Premium features.
 
 ## Play your audio
 
@@ -30,20 +37,20 @@ The website can still pause its own player. Availability depends on the service,
 3. Tap the mini-player to seek, replay the current track, skip tracks, add a favorite or stop playback. **Previous** restarts the current track after three seconds. Near the beginning, it goes to the previous track.
 4. Use the Android media notification, lock screen or headset controls while the app is in the background.
 
-The player saves the most recent local position while playing and when paused. After reopening the app, tap Play to continue an unfinished track from the last saved position. **Stop playback** clears the active queue and saved position. Removing a track from Library releases FoxTune’s access to the file and keeps the original intact.
+The player saves the most recent local position while playing and when paused. After reopening the app, tap Play to continue an unfinished track from the last saved position. **Stop playback** clears the active queue and saved position. Removing a track from Library releases FoxSway’s access to the file and keeps the original intact.
 
 ### Favorites and history
 
-Use the heart beside a track or **⋮ → Add to favorites** on a service card. Both appear under **Library → Favorites**. **Library → Recent** shows up to 20 distinct tracks and service destinations, newest first. **Clear history** leaves favorites and launch defaults intact. A service entry records that FoxTune opened the destination. FoxTune cannot see what you listened to there.
+Use the heart beside a track or **⋮ → Add to favorites** on a service card. Both appear under **Library → Favorites**. **Library → Recent** shows up to 20 distinct tracks and service destinations, newest first. **Clear history** leaves favorites and launch defaults intact. A service entry records that FoxSway opened the destination. FoxSway cannot see what you listened to there.
 
 ## Opening a service
 
 | Action | What happens |
 | --- | --- |
 | Tap a card | Respect a saved choice. YouTube and YouTube Music initially use GeckoView. Spotify initially tries its app, a Custom Tab, then an HTTPS handler. |
-| Tap ⋮ → **Set default** | Save **App or browser**, **Browser** or **FoxTune** for that service. |
+| Tap ⋮ → **Set default** | Save **App or browser**, **Browser** or **FoxSway** for that service. |
 | Tap ⋮ → **Open in browser** | Use the browser route once. Android may ask you to choose a handler. |
-| Tap ⋮ → **Browse in FoxTune** | Open the embedded browser. Its floating menu provides **Home**, **Refresh** and **Browser**. |
+| Tap ⋮ → **Browse in FoxSway** | Open the embedded browser. Its floating menu provides **Home**, **Refresh** and **Browser**. |
 | Press Back while browsing | Exit fullscreen video, then go through page history, then return to the previous screen. |
 
 Opening a service pauses the local player. Each website handles sign-in, streaming and subscriptions. The local Media3 queue only accepts audio files you have selected. The two GeckoView tabs share a separate Android foreground service for browser media.
@@ -52,17 +59,17 @@ The embedded view is limited to the selected service’s HTTPS pages. A restrict
 
 ## Privacy and filters
 
-- FoxTune uses the system picker for persistent read access to the files you choose. It does not scan the device or request broad storage access. Track names, document identifiers, the resume position, history, favorites and launch choices stay in app-private storage and are excluded from Android backup and transfer.
+- FoxSway uses the system picker for persistent read access to the files you choose. It does not scan the device or request broad storage access. Track names, document identifiers, the resume position, history, favorites and launch choices stay in app-private storage and are excluded from Android backup and transfer.
 - Local playback uses an [Android Media3 session service](https://developer.android.com/media/media3/session/background-playback) for the media notification and background audio. It handles audio focus and pauses when headphones disconnect. Device settings determine which controls appear on the lock screen.
 - GeckoView uses a persistent profile distinct from Firefox and Android WebView. **Clear browser cache** clears its network and image caches while keeping cookies and add-on settings. Browser data can outlive tabs. The Mozilla profile is excluded from Android backup and transfer.
-- FoxTune keeps navigation on the selected service’s approved HTTPS hosts and rejects known login routes. Android permission and media capture requests are denied. It never imports passwords or cookies from other apps.
+- FoxSway keeps navigation on the selected service’s approved HTTPS hosts and rejects known login routes. Android permission and media capture requests are denied. It never imports passwords or cookies from other apps.
 
 ### Spotify WebView only
 
 These legacy filters and counters have no effect on the GeckoView tabs or uBlock Origin.
 - JavaScript and DOM storage are enabled for streaming sites. The embedded view denies web permission requests, third-party cookies, file and content access, and mixed HTTP content. Playback requires a user gesture.
 - The [bundled host list](app/src/main/assets/adblock_hosts.txt) works without downloading lists. **Settings → Update filters** fetches [EasyList](https://easylist.to/easylist/easylist.txt), [EasyPrivacy](https://easylist.to/easylist/easyprivacy.txt) and [uBlock filters](https://github.com/uBlockOrigin/uAssets/blob/master/filters/filters.txt). Each project maintains its own list and licensing terms.
-- FoxTune reads unconditional whole-domain rules such as `||ads.example^` and exceptions such as `@@||media.ads.example^`. It skips paths, modifiers, conditional sections, wildcards, cosmetic rules and scripts. Matching includes subdomains. An exception takes precedence over a block.
+- FoxSway reads unconditional whole-domain rules such as `||ads.example^` and exceptions such as `@@||media.ads.example^`. It skips paths, modifiers, conditional sections, wildcards, cosmetic rules and scripts. Matching includes subdomains. An exception takes precedence over a block.
 - Updates run off the main thread. Each list has an 8 MiB limit. A failed or unusable download leaves the previous copy active. Successful lists apply to subsequent embedded requests and reload from private storage at startup.
 - Counters measure blocked WebView subresource requests, including analytics. They cannot measure ads removed or filter other apps, browser tabs or media served from the same host as the content.
 
@@ -99,7 +106,7 @@ If the emulator stalls during graphics initialization, try the [Android managed-
 .\gradlew.bat "-Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect" :app:pixel2Api35DebugAndroidTest
 ```
 
-The emulator tests use a temporary silent WAV for the native player. The GeckoView tests use a local HTML page with a quiet 100 Hz test signal to exercise fullscreen, Back, Android Home and screen lock. They check that the page’s media clock advances with the screen off, responds to Android pause and resume, and stops when returning to FoxTune’s Home. The navigation tests visit the three public service homepages. They require no accounts. A page that offers a working recovery screen passes the navigation test. Check the `FoxTuneQA` log entries to distinguish page loads from recovery and to see the playback measurements.
+The emulator tests use a temporary silent WAV for the native player. The GeckoView tests use a local HTML page with a quiet 100 Hz test signal to exercise fullscreen, Back, Android Home and screen lock. They check that the page’s media clock advances with the screen off, responds to Android pause and resume, and stops when returning to FoxSway’s Home. The navigation tests visit the three public service homepages. They require no accounts. A page that offers a working recovery screen passes the navigation test. Check the `FoxSwayQA` log entries to distinguish page loads from recovery and to see the playback measurements.
 
 To test an existing disposable emulator, use `.\gradlew.bat :app:connectedDebugAndroidTest` with only that emulator connected. The Android test runner can replace and remove the debug app and its data. The picker and live homepage tests skip physical devices.
 
