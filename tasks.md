@@ -29,6 +29,13 @@ Goal — open the real YouTube and YouTube Music websites inside FoxSway with Mo
 - [x] Verify a browser media session, fullscreen, Android Back, picture-in-picture eligibility and pause on FoxSway’s own Home screen.
 - [x] Preserve the selected media session on Android Home and screen lock. Provide a foreground service, lock-screen controls, audio focus handling and pause on headphone disconnect.
 
+### Google sign-in and browser sessions
+
+- [x] Add an Accounts chooser to Home, service menus and embedded browsers. Launch fixed provider sign-in pages in a browser-owned Android Custom Tab.
+- [x] Share a pinned browser between YouTube and YouTube Music. Keep Spotify independent. Apply the choices to cards, favorites, recent services, shortcuts and supported shared links.
+- [x] Restore previous defaults without touching browser sessions. Handle missing browsers without silently changing the selected browser.
+- [x] Verify Android’s non-default browser discovery, the three provider login screens, shortcut routing and sanitized shared links.
+
 ## 5. Verify and document
 
 - [x] Run JVM tests, lint and debug builds. Update managed-device tests for GeckoView, session reuse and routing.
@@ -48,10 +55,18 @@ Goal — open the real YouTube and YouTube Music websites inside FoxSway with Mo
 - [ ] With media you have permission to play on each site, check Android Home, app switching, direct screen lock, track transitions and lock-screen controls. Record the phone model, Android version and whether the service permits background playback.
 - [ ] Check seeking, fullscreen rotation, Back, picture-in-picture, headphone disconnect, audio interruptions and battery use.
 - [ ] Check in-stream ad behavior on permitted media with a comparable control. A run without an ad opportunity is inconclusive.
-- [ ] Check the external sign-in handoff and offline retry. Do not expect the external browser’s session to carry over.
+- [ ] With a test account, complete Google sign-in and confirm YouTube and Music reuse the browser session after restart. Check Spotify’s separate Google login, account switching, sign-out, offline retry and restoring defaults. Confirm embedded sessions remain separate.
 - [ ] Verify the signed, shrunk release on a device before publishing. Record a short demonstration with the controlled filtering check and measured size for the project portfolio.
 
 ## Emulator results
+
+### Account tabs
+
+The debug APKs built successfully. All 28 JVM tests and 13 targeted Android tests passed. Lint reported 0 errors and 17 warnings.
+
+On an Android 15 x86-64 emulator, both YouTube sign-in buttons opened the Google email prompt for YouTube in Firefox 162.0.2. Spotify’s login page offered **Continue with Google**, which opened the Google prompt for Spotify. Testing stopped at the empty email field. No credentials were entered. Authenticated playback and session persistence still need an account check.
+
+Firefox was installed separately for the test. WebView Shell stayed the default browser. Both launcher shortcuts and a shared Music link reached Firefox, including a cold launch after force-stopping FoxSway. Without a compatible browser, the account action was disabled and the chooser offered installation guidance.
 
 All 25 JVM tests passed. Android lint reported zero errors and 17 warnings. The ARM64 debug APK passed Android's signature verifier. The Gradle release outputs are unsigned. The optional site probe is absent from all six standard debug and release APKs. Physical ARM64 verification is still pending.
 
