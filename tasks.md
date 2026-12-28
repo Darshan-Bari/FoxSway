@@ -53,9 +53,19 @@ Goal — open the real YouTube and YouTube Music websites inside FoxSway with Mo
 
 ## Emulator results
 
-All 25 JVM tests passed. Android lint reported zero errors and 32 warnings. The ARM64 debug APK passed Android's signature verifier. The Gradle release outputs are unsigned. The optional site probe is absent from all six standard debug and release APKs. Physical ARM64 verification is still pending.
+All 25 JVM tests passed. Android lint reported zero errors and 17 warnings. The ARM64 debug APK passed Android's signature verifier. The Gradle release outputs are unsigned. The optional site probe is absent from all six standard debug and release APKs. Physical ARM64 verification is still pending.
 
 The Android 15 emulator displayed the FoxSway icon in the [app drawer](images/foxsway-launcher.png) and the matching wordmark on [Home](images/foxsway-home.png). The application ID and namespace are now `com.example.foxsway`. Both shortcuts target the new package. Android keeps its private storage separate from older installations.
+
+### Package migration checks
+
+Seventeen Android tests passed across several runs on an API 35 x86-64 emulator. The seven navigation checks cover the application ID, launcher label, adaptive icon, both static shortcut targets and access to the media service. Cold-starting each shortcut separately brought the new activity to the foreground and recorded its expected destination. Android’s launch command timed out before the activity appeared. The emulator logged display times of 17–19 seconds on the last pair of launches.
+
+Both Gecko playback tests passed with local generated audio. On the Music route, playback advanced 5.1 seconds after minimizing, 10.1 seconds while the display was off, and 5.1 seconds after locking directly. Android pause and resume worked. The native audio test, three Gecko lifecycle checks and the signed uBlock Origin control test also passed. The control test blocked the simulated ad only while filtering was enabled.
+
+The first service run opened all three online destinations and detached their views. Gecko then reported a GPU timeout during activity teardown, and we stopped the stalled run. All three service tests passed separately on a fresh emulator. That emulator initially had no default network, so the rerun exercised the recovery screens. Repeat the online test on physical ARM64 hardware before release.
+
+### Earlier browser checks
 
 On the API 35 managed emulator, YouTube and YouTube Music both reached their approved HTTPS destinations in GeckoView. Spotify opened in WebView. All three views detached on return to Home. The local Media3 test verified screen-off playback, pause, seek, resume, saved position and stop. The original 12 Android tests passed across separate runs. A headless graphics stall interrupted the combined run, so browser checks also ran directly through Android instrumentation.
 
@@ -99,11 +109,11 @@ The ARM64 budget is for one compressed release APK. Each APK contains one engine
 
 | Device | Debug APK | Unsigned release APK |
 | --- | ---: | ---: |
-| ARM64 | 118.95 MB | 97.05 MB |
-| ARM 32-bit | 113.37 MB | 94.09 MB |
-| x86-64 emulator | 125.94 MB | 102.26 MB |
+| ARM64 | 116.99 MB | 97.05 MB |
+| ARM 32-bit | 111.41 MB | 94.09 MB |
+| x86-64 emulator | 123.98 MB | 102.26 MB |
 
-The FoxSway ARM64 release measured 97,049,221 bytes, down 1,408,108 bytes from the previous 98,457,329-byte build. The launcher now shares vector artwork with the app. The compressed APK plus 182,857,456 bytes of unpacked native libraries totals about 280 MB before Android compilation, extension and browsing data. This is an estimate for a sideloaded installation.
+The FoxSway ARM64 release measured 97,049,117 bytes. The compressed APK plus 182,857,456 bytes of unpacked native libraries totals about 280 MB before Android compilation, extension and browsing data. This is an estimate for a sideloaded installation.
 
 For comparison, a test copy of the previous optimized build signed with the Android debug certificate measured 98,508,092 bytes and passed APK Signature Scheme v2 and v3 verification.
 
