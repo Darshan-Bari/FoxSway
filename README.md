@@ -15,6 +15,14 @@ Use Android’s **Share** menu with a public YouTube or YouTube Music watch, pla
 
 GeckoView downloads the extension from Mozilla Add-ons on request, verifies its signature and prompts for permissions. FoxTune checks the extension ID before approval. The extension controls its own filters. Enabling it does not guarantee a particular page or video will work. YouTube [describes its policy on ad blocking](https://support.google.com/youtube/answer/14129599). For sign-in, use the provider app or external browser. Those sessions do not transfer into FoxTune.
 
+## Keep the browser playing
+
+Open **YouTube Music** or **YouTube** inside FoxTune and start playback. Swipe to Android Home, switch apps or lock the screen. FoxTune keeps the current Gecko media session and provides Android media controls while the page plays. Tap the notification to return. Pause and resume work through the system media session. Seek and skip depend on what the page supports. Paused controls expire after two minutes.
+
+Choosing **Home** in FoxTune’s floating menu or switching to another service pauses the old tab. Swiping FoxTune away from Recents stops the browser session. On compatible devices, leaving a playing fullscreen video requests picture-in-picture.
+
+The website can still pause its own player. Availability depends on the service, account and region. See [YouTube Music’s background playback requirements](https://support.google.com/youtubemusic/answer/9266556?hl=en). FoxTune cannot grant Premium features.
+
 ## Play your audio
 
 1. Open **Library → Add audio**. Select one or more audio files with Android’s document picker.
@@ -38,7 +46,7 @@ Use the heart beside a track or **⋮ → Add to favorites** on a service card. 
 | Tap ⋮ → **Browse in FoxTune** | Open the embedded browser. Its floating menu provides **Home**, **Refresh** and **Browser**. |
 | Press Back while browsing | Exit fullscreen video, then go through page history, then return to the previous screen. |
 
-Opening a service pauses the local player. Spotify, YouTube Music and YouTube handle their own sign-in, streaming, subscriptions and background playback. The local Media3 queue only accepts audio files you have selected. Embedded playback depends on the website and engine. FoxTune requests picture-in-picture on compatible phones when leaving a fullscreen, playing GeckoView video. Hidden tabs pause. Browser playback does not use the native local-audio foreground service.
+Opening a service pauses the local player. Each website handles sign-in, streaming and subscriptions. The local Media3 queue only accepts audio files you have selected. The two GeckoView tabs share a separate Android foreground service for browser media.
 
 The embedded view is limited to the selected service’s HTTPS pages. A restricted navigation, missing WebView, offline connection or page failure offers **Retry**, **Open in browser** and **Home**. Retry and browser handoff start at the service homepage, keeping redirects and login parameters out of the external intent.
 
@@ -91,7 +99,7 @@ If the emulator stalls during graphics initialization, try the [Android managed-
 .\gradlew.bat "-Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect" :app:pixel2Api35DebugAndroidTest
 ```
 
-The emulator tests use a temporary silent WAV for the native player. A separate test uses a local HTML page with a quiet 100 Hz test signal to exercise GeckoView fullscreen, Back and tab switching. The navigation tests visit the three public service homepages. They require no accounts. A page that offers a working recovery screen passes the navigation test. Check the `FoxTuneQA` log entries to distinguish page loads from recovery and to see the playback measurements.
+The emulator tests use a temporary silent WAV for the native player. The GeckoView tests use a local HTML page with a quiet 100 Hz test signal to exercise fullscreen, Back, Android Home and screen lock. They check that the page’s media clock advances with the screen off, responds to Android pause and resume, and stops when returning to FoxTune’s Home. The navigation tests visit the three public service homepages. They require no accounts. A page that offers a working recovery screen passes the navigation test. Check the `FoxTuneQA` log entries to distinguish page loads from recovery and to see the playback measurements.
 
 To test an existing disposable emulator, use `.\gradlew.bat :app:connectedDebugAndroidTest` with only that emulator connected. The Android test runner can replace and remove the debug app and its data. The picker and live homepage tests skip physical devices.
 
@@ -102,3 +110,11 @@ To opt into the signed add-on integration test, run this on the managed emulator
 ```
 
 The test uses a fresh profile, requests the official extension through the Settings UI, checks its reported state after activity recreation, and compares a local control script and a local ad fixture with filtering enabled and disabled. A loopback server checks that blocked requests never reach it. The ad fixture path matches the EasyList rule `/ads/cbr.js$script` bundled with the tested version. No real ad network or media is needed for this check. The test removes its extension afterward. See [tasks.md](tasks.md) for measured results and remaining device checks.
+
+To compare the two live homepages before and after installing uBlock Origin, use a fresh managed emulator with internet access.
+
+```powershell
+.\gradlew.bat "-PsiteProbe=true" "-Pandroid.testInstrumentationRunnerArguments.siteProbe=true" "-Pandroid.testInstrumentationRunnerArguments.class=com.example.foxtune.LiveSiteTest#compareSignedOutPages" :app:pixel2Api35DebugAndroidTest
+```
+
+The first flag includes an observer in that debug build only. The observer has no blocking permission. The second flag enables the test. It requests two deliberately missing images per page, checks for response headers on the ordinary image and compares the EasyList-matching image before and after installation. The log reports aggregate request counts separately for each site. Only the control and test requests determine the result. Advertising-domain totals can vary between visits. This test checks request filtering on the homepages without loading a track or video. It cannot establish in-stream ad coverage.

@@ -26,31 +26,70 @@ Goal — open the real YouTube and YouTube Music websites inside FoxTune with Mo
 
 - [x] Connect the existing Compose UI, local player, service launch preferences and browser settings.
 - [x] Add direct launch shortcuts, handle supported shared links and provide cache management.
-- [x] Verify a local browser media session, fullscreen, Android Back, picture-in-picture eligibility and pause on Home. Check the system picture-in-picture window separately on a phone.
+- [x] Verify a browser media session, fullscreen, Android Back, picture-in-picture eligibility and pause on FoxTune’s own Home screen.
+- [x] Preserve the selected media session on Android Home and screen lock. Provide a foreground service, lock-screen controls, audio focus handling and pause on headphone disconnect.
 
 ## 5. Verify and document
 
 - [x] Run JVM tests, lint and debug builds. Update managed-device tests for GeckoView, session reuse and routing.
 - [x] Verify a signed extension install in a disposable profile, activity recreation, controlled blocking, disable, re-enable and removal.
 - [x] Build and measure release artifacts, then document installation, size, supported behavior and remaining checks.
+- [x] Compare signed-out live YouTube and YouTube Music homepages with and without the signed extension. Report controlled filtering and ad-domain counts separately.
+- [x] Verify the extension remains enabled after process restart and clearing Gecko caches on Android 15.
+- [x] Check Android Home, screen off, pause, resume and direct lock on the Music route with generated audio and the extension installed.
+- [x] Exercise inactive tab cleanup under memory pressure and simulate renderer crash and kill callbacks.
+- [x] Cold-start both shortcut intents and check offline recovery in a regular debug build on the emulator.
+- [ ] Reproduce or rule out the native Gecko crash under sustained load on physical hardware. Capture a native backtrace if it recurs.
 
 ## 6. Release checks on a physical ARM64 phone
 
 - [ ] Measure storage after installation, after enabling uBlock Origin and after 30 minutes of browsing. Clear the cache and confirm the add-on is still enabled.
 - [ ] Cold-start both shortcuts, switch between YouTube and Music, then force-stop and reopen FoxTune. Confirm extension settings persist and no hidden tab plays audio.
-- [ ] With media you have permission to play, check seeking, fullscreen rotation, Back, Home, picture-in-picture, audio interruptions and battery use. Record the phone model and Android version.
+- [ ] With media you have permission to play on each site, check Android Home, app switching, direct screen lock, track transitions and lock-screen controls. Record the phone model, Android version and whether the service permits background playback.
+- [ ] Check seeking, fullscreen rotation, Back, picture-in-picture, headphone disconnect, audio interruptions and battery use.
+- [ ] Check in-stream ad behavior on permitted media with a comparable control. A run without an ad opportunity is inconclusive.
 - [ ] Check the external sign-in handoff and offline retry. Do not expect the external browser’s session to carry over.
 - [ ] Verify the signed, shrunk release on a device before publishing. Record a short demonstration with the controlled filtering check and measured size for the project portfolio.
 
 ## Emulator results
 
-All 25 JVM tests passed. Android lint reported zero errors and 44 warnings. The ARM64 debug APK passed Android's signature verifier. The release APKs are unsigned.
+All 25 JVM tests passed. Android lint reported zero errors and 44 warnings. The ARM64 debug APK passed Android's signature verifier. The Gradle release outputs are unsigned. A local optimized ARM64 test copy signed with the Android debug certificate measured 98,508,092 bytes and passed APK Signature Scheme v2 and v3 verification. It has not been tested on ARM64 hardware. The optional site probe is absent from all six standard debug and release APKs.
 
-On the API 35 managed emulator, YouTube and YouTube Music both reached their approved HTTPS destinations in GeckoView. Spotify opened in WebView. All three views detached on return to Home. The local Media3 test verified screen-off playback, pause, seek, resume, saved position and stop. All 12 Android tests passed across separate runs. A headless graphics stall interrupted the combined run. The last browser test ran directly with Android instrumentation on a fresh copy of the API 35 emulator after a Gradle install timeout.
+On the API 35 managed emulator, YouTube and YouTube Music both reached their approved HTTPS destinations in GeckoView. Spotify opened in WebView. All three views detached on return to Home. The local Media3 test verified screen-off playback, pause, seek, resume, saved position and stop. The original 12 Android tests passed across separate runs. A headless graphics stall interrupted the combined run, so browser checks also ran directly through Android instrumentation.
 
-The browser test used a generated test signal on a local HTML page. Gecko reported playback and fullscreen. Android’s Back dispatcher exited fullscreen while playback continued. Returning Home paused the tab. The test checked picture-in-picture eligibility without opening the system window. It did not play videos or music from either live site.
+With the extension installed, the standard debug build cold-started both shortcut intents on the API 35 emulator. YouTube reached `m.youtube.com` and Music displayed the signed-out homepage. Starting Music offline showed **Retry**, **Open in browser** and **Home**. After connectivity returned, tapping **Retry** loaded Music and its Search control in the same process.
 
-The opt-in API 35 test installed uBlock Origin 1.78.2 from Mozilla after the permission prompt. Its enabled state survived activity recreation. With the add-on enabled, the loopback server received only the ordinary script. Before installation and after disabling the extension, it received both that script and the simulated ad. The test re-enabled and removed the extension. This verifies an actual network rule. It does not measure ad coverage on either live site.
+### Background audio
+
+Use Android Home, switch apps or lock the screen to leave audio running. Choosing Home inside FoxTune or switching services pauses the selected page. The Android media notification and lock screen use the page’s media session. Controls expire after two minutes of pause.
+
+The GeckoView tests use a local page with a 100 Hz test signal. They check the media element’s playback clock independently of Android’s estimated position. Back exits fullscreen, while in-app Home pauses playback and dismisses the browser notification. The fullscreen test checks picture-in-picture eligibility without opening a system window.
+
+On Android 15 with uBlock Origin installed, the following positions were read from the Music tab’s local test player. This test substitutes generated audio for an online track.
+
+| Action | Before | After |
+| --- | ---: | ---: |
+| Minimize with Android Home | 3.375 s | 8.595 s |
+| Switch the screen off while minimized | 8.595 s | 18.761 s |
+| Pause and resume using the Android media session | 18.761 s | 21.110 s |
+| Lock directly from the playing tab | 25.287 s | 30.447 s |
+
+The test confirms the page was paused during the pause interval and that the original tab remained active on unlock. An earlier run timed out waiting for playback to start. The test now confirms that the page received the initial Play tap and never retries Play during a background measurement. Website playback can still depend on the account, region and service policy.
+
+### uBlock Origin
+
+The opt-in API 35 test installed uBlock Origin 1.78.2 from Mozilla after the permission prompt. Its enabled state survived activity recreation. With the add-on enabled, the loopback server received only the ordinary script. Before installation and after disabling the extension, it received both that script and the simulated ad. The test re-enabled and removed the extension. This verifies an actual network rule.
+
+The signed extension survived a process restart and clearing Gecko caches. In a separate live test we loaded the signed-out homepages before and after installing the extension. We counted completed requests to DoubleClick, Google Syndication, Google Ad Services and Google Ads hosts for each page load and the following 15 seconds.
+
+| Site | Requests without uBO | Requests with uBO | EasyList test image with uBO |
+| --- | ---: | ---: | --- |
+| YouTube | 2 | 0 | Aborted |
+| YouTube Music | 3 | 0 | Aborted |
+
+These counts exclude the two test images and site telemetry. The ordinary image received response headers in both modes. The EasyList-matching image received them only without uBlock. An image can fail decoding after receiving a response, so the test checks headers independently. Requests to ad domains can include measurement. Their count does not establish how many ads a user would have seen or heard. Neither test covers in-stream ads.
+
+One repeat of the homepage test during release compilation ended in a native Gecko SIGSEGV on the x86-64 emulator. The complete four-page comparison passed on a fresh emulator when run separately. No native backtrace was available to establish the cause. Regression tests for retaining an attached GeckoView under memory pressure, releasing an inactive tab after detach, and reopening after simulated renderer crash and kill callbacks passed. These cover the app’s handling of a lost renderer. A fatal signal in the main process remains a separate risk.
 
 ## Build measurements
 
@@ -62,6 +101,6 @@ The ARM64 budget is for one compressed release APK. Each APK contains one engine
 | ARM 32-bit | 113.47 MB | 95.49 MB |
 | x86-64 emulator | 126.04 MB | 103.67 MB |
 
-The ARM64 release measured 98,455,549 bytes. The compressed APK plus 182,857,456 bytes of unpacked native libraries totals about 281 MB before Android compilation, extension and browsing data. This is an estimate for a sideloaded installation. On the x86-64 test device the debug app directory measured 320,952 KiB before profile data. The optional extension is fetched separately from Mozilla. Its filters and the site cache grow independently.
+The ARM64 release measured 98,457,329 bytes, up 1,780 bytes from the 98,455,549-byte GeckoView build before background playback. The compressed APK plus 182,857,456 bytes of unpacked native libraries totals about 281 MB before Android compilation, extension and browsing data. This is an estimate for a sideloaded installation. On the x86-64 test device the debug app directory measured 320,952 KiB before profile data. A separate x86-64 debug run measured 81,604 KiB of app data after the four homepage loads and extension install, including 76,224 KiB in the Mozilla profile. This includes both browsing and extension data. The optional extension is fetched separately from Mozilla. Its filters and the site cache grow independently.
 
 The build pins GeckoView 162.0.20261218144139, builds against SDK 37.2, and still targets API 35 with a minimum of 26. The Gradle plugin warns that its tested compile SDK is 37.0. Retest after each browser update.
