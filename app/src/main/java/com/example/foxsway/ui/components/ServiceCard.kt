@@ -71,6 +71,9 @@ fun ServiceCard(
     service: MusicService,
     preferred: OpenMode,
     favorite: Boolean,
+    accountMode: Boolean,
+    onOpenDefault: () -> Unit,
+    onAccounts: () -> Unit,
     onOpen: (OpenMode) -> Unit,
     onFavorite: () -> Unit,
     onPrefer: (OpenMode) -> Unit,
@@ -135,7 +138,7 @@ fun ServiceCard(
                     interactionSource = interactionSource,
                     indication = LocalIndication.current,
                     role = Role.Button,
-                    onClick = { onOpen(preferred) },
+                    onClick = onOpenDefault,
                 ),
         cornerRadius = 24.dp,
         shadowElevation = 0.dp,
@@ -183,8 +186,9 @@ fun ServiceCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                val destination = if (accountMode) "Account tab" else preferred.label
                 Text(
-                    text = if (favorite) "★  ${preferred.label}" else preferred.label,
+                    text = if (favorite) "★  $destination" else destination,
                     color = if (favorite) FoxOrange else TextSecondary,
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 2,
@@ -196,6 +200,13 @@ fun ServiceCard(
                     Icon(Icons.Default.MoreVert, "More ways to open ${service.displayName}", tint = Color.White)
                 }
                 DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    DropdownMenuItem(
+                        text = { Text(if (accountMode) "Account settings" else "Sign in with Google") },
+                        onClick = {
+                            expanded = false
+                            onAccounts()
+                        },
+                    )
                     OpenMode.entries.forEach { mode ->
                         val label = when (mode) {
                             OpenMode.APP -> "Open app or browser"
@@ -217,7 +228,7 @@ fun ServiceCard(
                             onFavorite()
                         },
                     )
-                    DropdownMenuItem(
+                    if (!accountMode) DropdownMenuItem(
                         text = { Text("Set default") },
                         onClick = {
                             expanded = false

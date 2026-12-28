@@ -26,7 +26,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,6 +71,8 @@ fun HomeScreen(
     library: Library,
     bottomInset: Dp,
     onOpen: (MusicService, OpenMode) -> Unit,
+    onOpenDefault: (MusicService) -> Unit,
+    onAccounts: (MusicService) -> Unit,
     onSettings: () -> Unit,
     onFavorite: (String) -> Unit,
     onPrefer: (MusicService, OpenMode) -> Unit,
@@ -163,10 +169,11 @@ fun HomeScreen(
                     .verticalScroll(rememberScrollState()),
         ) {
             HeaderSection(
+                onAccounts = { onAccounts(MusicService.YOUTUBE) },
                 modifier = Modifier.offset(y = headerOffset),
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
             AnimatedVisibility(
                 visibleState = visibleState,
@@ -221,6 +228,9 @@ fun HomeScreen(
                     ServiceCard(
                         service = service,
                         preferred = library.preferred(service),
+                        accountMode = library.accounts[service] != null,
+                        onOpenDefault = { onOpenDefault(service) },
+                        onAccounts = { onAccounts(service) },
                         favorite = service.id in library.favorites,
                         onOpen = { onOpen(service, it) },
                         onFavorite = { onFavorite(service.id) },
@@ -235,7 +245,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HeaderSection(modifier: Modifier = Modifier) {
+private fun HeaderSection(onAccounts: () -> Unit, modifier: Modifier = Modifier) {
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     val dayDateFormatter = remember { DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.getDefault()) }
     val timeFormatter = remember { DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()) }
@@ -285,10 +295,20 @@ private fun HeaderSection(modifier: Modifier = Modifier) {
             }
         }
         Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = "Your music universe",
-            style = MaterialTheme.typography.titleMedium,
-            color = Color.White.copy(alpha = 0.78f),
-        )
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "Your music universe",
+                style = MaterialTheme.typography.titleMedium,
+                color = Color.White.copy(alpha = 0.78f),
+            )
+            TextButton(onClick = onAccounts) {
+                Icon(Icons.Filled.AccountCircle, null, Modifier.size(20.dp))
+                Text("Accounts", Modifier.padding(start = 6.dp))
+            }
+        }
     }
 }

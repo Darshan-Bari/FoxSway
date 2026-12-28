@@ -194,6 +194,7 @@ fun LibraryScreen(
                         Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
                         Text(
                             text = when {
+                                service != null && library.accounts[service] != null -> "Account tab"
                                 service != null -> library.preferred(service).label
                                 current && playback.error -> "Tap to retry"
                                 current && playback.playing -> "Now playing"

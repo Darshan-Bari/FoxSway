@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.core.content.edit
+import com.example.foxsway.model.AccountBrowsers
 import com.example.foxsway.model.Bookmark
 import com.example.foxsway.model.Library
 import com.example.foxsway.model.MusicService
@@ -41,6 +42,10 @@ class LibraryStore(context: Context) {
         return library.copy(
             favorites = preferences.getStringSet("favorites", null).orEmpty().filterTo(mutableSetOf(), library::knows),
             recent = List(recent.length()) { recent.optString(it) }.filter(library::knows).distinct().take(20),
+            accounts = AccountBrowsers(
+                youtube = preferences.getString("youtube_browser", null),
+                spotify = preferences.getString("spotify_browser", null),
+            ),
             defaults = MusicService.entries.associate { service ->
                 val stored = preferences.getString(service.id, null)
                 service.id to (OpenMode.entries.find { it.name == stored } ?: service.initialMode)
@@ -61,6 +66,10 @@ class LibraryStore(context: Context) {
             }
             if (before.favorites != after.favorites) putStringSet("favorites", after.favorites)
             if (before.recent != after.recent) putString("recent", JSONArray(after.recent).toString())
+            if (before.accounts != after.accounts) {
+                putString("youtube_browser", after.accounts.youtube)
+                putString("spotify_browser", after.accounts.spotify)
+            }
             if (before.defaults != after.defaults) after.defaults.forEach { (id, mode) -> putString(id, mode.name) }
         }
         current.value = after
@@ -68,6 +77,9 @@ class LibraryStore(context: Context) {
 
     fun toggleFavorite(id: String) = update { it.toggleFavorite(id) }
     fun opened(id: String) = update { it.opened(id) }
+    fun useAccountBrowser(service: MusicService, browser: String?) = update {
+        it.copy(accounts = it.accounts.select(service, browser))
+    }
     fun clearRecent() = update { it.copy(recent = emptyList()) }
     fun prefer(service: MusicService, mode: OpenMode) = update { it.prefer(service, mode) }
 

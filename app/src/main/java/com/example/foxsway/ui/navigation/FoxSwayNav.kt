@@ -19,7 +19,9 @@ import com.example.foxsway.R
 import com.example.foxsway.model.BrowserDestination
 import com.example.foxsway.ui.components.ExtensionConsent
 import com.example.foxsway.engine.MediaSessionBridge
+import com.example.foxsway.engine.openAccountTab
 import com.example.foxsway.engine.openService
+import com.example.foxsway.ui.components.AccountDialog
 import com.example.foxsway.model.MusicService
 import com.example.foxsway.model.OpenMode
 import com.example.foxsway.ui.components.GlassBottomBar
@@ -53,6 +55,8 @@ fun FoxSwayNavHost(
     val context = LocalContext.current
     var expanded by rememberSaveable { mutableStateOf(false) }
     var failedService by remember { mutableStateOf<MusicService?>(null) }
+    var accountService by rememberSaveable { mutableStateOf<MusicService?>(null) }
+    var browserFailed by rememberSaveable { mutableStateOf(false) }
     val snackbars = remember { SnackbarHostState() }
 
     DisposableEffect(owner, player) {
@@ -82,11 +86,61 @@ fun FoxSwayNavHost(
         player.store.opened(service.id)
     }
 
+    fun showAccounts(service: MusicService) {
+        accountService = service
+        browserFailed = false
+    }
+
+    fun openAccount(destination: BrowserDestination, browser: String, signIn: Boolean = false) {
+        val service = destination.service
+        if (!context.openAccountTab(destination, browser, signIn)) {
+            accountService = service
+            browserFailed = true
+            return
+        }
+        // A successful launch only tells us where the user wants to browse. Authentication stays on the site.
+        if (signIn) player.store.useAccountBrowser(service, browser)
+        accountService = null
+        if (route == Routes.BROWSER) nav.popBackStack(Routes.HOME, inclusive = false)
+        player.pause()
+        player.store.opened(service.id)
+    }
+
+    fun launchDefault(service: MusicService) {
+        val library = player.store.library.value
+        val browser = library.accounts[service]
+        if (browser != null) openAccount(BrowserDestination(service), browser)
+        else launch(service, library.preferred(service))
+    }
+
+    accountService?.let { service ->
+        val library by player.store.library.collectAsState()
+        AccountDialog(
+            service = service,
+            savedBrowser = library.accounts[service],
+            failed = browserFailed,
+            onService = ::showAccounts,
+            onSignIn = { openAccount(BrowserDestination(service), it, signIn = true) },
+            onRestore = {
+                player.store.useAccountBrowser(service, null)
+                accountService = null
+            },
+            onDismiss = { accountService = null },
+        )
+    }
+
     ExtensionConsent((context.applicationContext as FoxSwayApplication).runningEngine?.blocker)
     LaunchedEffect(pending) {
         if (pending != null) {
             expanded = false
             failedService = null
+            accountService = null
+            val browser = player.store.library.value.accounts[pending.service]
+            if (browser != null) {
+                openAccount(pending, browser)
+                onHandled()
+                return@LaunchedEffect
+            }
             player.pause()
             val url = pending.url?.let { "?url=" + Uri.encode(it) }.orEmpty()
             nav.navigate(Routes.browser(pending.service.id) + url) {
@@ -145,6 +199,8 @@ fun FoxSwayNavHost(
                     library = library,
                     bottomInset = insets.calculateBottomPadding(),
                     onOpen = ::launch,
+                    onOpenDefault = ::launchDefault,
+                    onAccounts = ::showAccounts,
                     onSettings = { nav.navigate(Routes.SETTINGS) { launchSingleTop = true } },
                     onFavorite = player.store::toggleFavorite,
                     onPrefer = player.store::prefer,
@@ -154,7 +210,7 @@ fun FoxSwayNavHost(
                 LibraryScreen(
                     player = player,
                     bottomInset = insets.calculateBottomPadding(),
-                    openService = { launch(it, player.store.library.value.preferred(it)) },
+                    openService = ::launchDefault,
                     showPlayer = { expanded = true },
                 )
             }
@@ -171,6 +227,7 @@ fun FoxSwayNavHost(
                     service = service,
                     initialUrl = backStack.arguments?.getString("url"),
                     onClose = { nav.popBackStack() },
+                    onAccounts = { showAccounts(service) },
                     onHome = { nav.popBackStack(Routes.HOME, inclusive = false) },
                 )
             }

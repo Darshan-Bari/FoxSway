@@ -6,11 +6,25 @@ data class Track(val uri: String, val title: String)
 
 data class Bookmark(val uri: String, val positionMs: Long)
 
+/** Only browser package names are saved. The two YouTube sites use one browser profile. */
+data class AccountBrowsers(val youtube: String? = null, val spotify: String? = null) {
+    operator fun get(service: MusicService) = when (service) {
+        MusicService.YOUTUBE, MusicService.YOUTUBE_MUSIC -> youtube
+        MusicService.SPOTIFY -> spotify
+    }
+
+    fun select(service: MusicService, browser: String?) = when (service) {
+        MusicService.YOUTUBE, MusicService.YOUTUBE_MUSIC -> copy(youtube = browser)
+        MusicService.SPOTIFY -> copy(spotify = browser)
+    }
+}
+
 data class Library(
     val tracks: List<Track> = emptyList(),
     val favorites: Set<String> = emptySet(),
     val recent: List<String> = emptyList(),
     val defaults: Map<String, OpenMode> = emptyMap(),
+    val accounts: AccountBrowsers = AccountBrowsers(),
 ) {
     fun preferred(service: MusicService) = defaults[service.id] ?: service.initialMode
 

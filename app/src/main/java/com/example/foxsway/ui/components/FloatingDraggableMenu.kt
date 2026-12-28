@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Refresh
@@ -65,6 +66,7 @@ fun FloatingDraggableMenu(
     onHome: () -> Unit,
     onRefresh: () -> Unit,
     onBrowser: () -> Unit,
+    onAccounts: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -72,7 +74,7 @@ fun FloatingDraggableMenu(
         val scope = rememberCoroutineScope()
         val buttonSizePx = with(density) { 58.dp.toPx() }
         val menuWidthPx = with(density) { 156.dp.toPx() }
-        val menuHeightPx = with(density) { 154.dp.toPx() }
+        val menuHeightPx = with(density) { 198.dp.toPx() }
         val menuGapPx = with(density) { 12.dp.toPx() }
         val edgePaddingPx = with(density) { 18.dp.toPx() }
         val maxWidthPx = with(density) { maxWidth.toPx() }
@@ -142,6 +144,14 @@ fun FloatingDraggableMenu(
                         onClick = {
                             expanded = false
                             onRefresh()
+                        },
+                    )
+                    MenuAction(
+                        icon = Icons.Filled.AccountCircle,
+                        label = "Accounts",
+                        onClick = {
+                            expanded = false
+                            onAccounts()
                         },
                     )
                     MenuAction(

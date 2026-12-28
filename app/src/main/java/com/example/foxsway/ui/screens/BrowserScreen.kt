@@ -43,11 +43,12 @@ fun BrowserScreen(
     service: MusicService,
     onClose: () -> Unit,
     onHome: () -> Unit,
+    onAccounts: () -> Unit,
     modifier: Modifier = Modifier,
     initialUrl: String? = null,
 ) {
     if (service.usesGecko) {
-        GeckoScreen(service, initialUrl, onClose, onHome, modifier)
+        GeckoScreen(service, initialUrl, onClose, onHome, onAccounts, modifier)
         return
     }
     val context = LocalContext.current
@@ -96,6 +97,7 @@ fun BrowserScreen(
                     failure = context.offlineMessage()
                 }) { Text("Retry") }
                 OutlinedButton(onClick = ::openBrowser) { Text("Open in browser") }
+                OutlinedButton(onClick = onAccounts) { Text("Sign in with Google") }
                 TextButton(onClick = onHome) { Text("Home") }
             }
         } else {
@@ -126,6 +128,7 @@ fun BrowserScreen(
                     onHome = onHome,
                     onRefresh = { browser?.refresh() },
                     onBrowser = ::openBrowser,
+                    onAccounts = onAccounts,
                 )
             }
         }

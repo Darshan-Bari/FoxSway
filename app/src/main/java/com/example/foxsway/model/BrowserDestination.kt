@@ -4,6 +4,16 @@ import java.net.URI
 
 /** Navigation may only target one of our two known sites. Never forward arbitrary shared text. */
 data class BrowserDestination(val service: MusicService, val url: String? = null) {
+    /** Rebuild browser targets from service constants or the same public link allowlist as ACTION_SEND. */
+    fun accountUrl(signIn: Boolean = false): String? = when {
+        signIn && url != null -> null
+        signIn && service == MusicService.SPOTIFY ->
+            "https://accounts.spotify.com/en/login?continue=https%3A%2F%2Fopen.spotify.com%2F"
+        signIn -> "${service.url}signin?next=%2F"
+        url == null -> service.url
+        else -> shared(url)?.takeIf { it.service == service }?.url
+    }
+
     companion object {
         private val videoId = Regex("[a-zA-Z0-9_-]{11}")
         private val link = Regex("""https://[^\s]+""", RegexOption.IGNORE_CASE)

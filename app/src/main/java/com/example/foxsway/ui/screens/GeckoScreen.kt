@@ -36,7 +36,12 @@ import org.mozilla.geckoview.GeckoView
 
 @Composable
 internal fun GeckoScreen(
-    service: MusicService, initialUrl: String?, onClose: () -> Unit, onHome: () -> Unit, modifier: Modifier,
+    service: MusicService,
+    initialUrl: String?,
+    onClose: () -> Unit,
+    onHome: () -> Unit,
+    onAccounts: () -> Unit,
+    modifier: Modifier,
 ) {
     val context = LocalContext.current
     val application = context.applicationContext as FoxSwayApplication
@@ -127,6 +132,7 @@ internal fun GeckoScreen(
                 Text(problem.orEmpty(), textAlign = TextAlign.Center)
                 Button(onClick = { retry++ }) { Text("Retry") }
                 OutlinedButton(onClick = ::external) { Text("Open in browser") }
+                OutlinedButton(onClick = onAccounts) { Text("Sign in with Google") }
                 TextButton(onClick = onHome) { Text("Home") }
             }
         } else {
@@ -145,7 +151,7 @@ internal fun GeckoScreen(
             }
             if (!fullscreen) {
                 if (tab.loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = FoxOrange)
-                FloatingDraggableMenu(onHome, { tab.session.reload() }, ::external)
+                FloatingDraggableMenu(onHome, { tab.session.reload() }, ::external, onAccounts)
             }
         }
     }
