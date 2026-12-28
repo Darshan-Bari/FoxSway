@@ -11,7 +11,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
-import com.example.foxtune.FoxTuneApplication
+import com.example.foxtune.FoxSwayApplication
 import com.example.foxtune.model.Bookmark
 import com.example.foxtune.model.Track
 import com.example.foxtune.service.MediaPlaybackService
@@ -43,7 +43,7 @@ data class Playback(
 
 /** An activity-scoped client. Releasing it never releases the service's player. */
 class MediaSessionBridge(application: Application) : AndroidViewModel(application), DefaultLifecycleObserver {
-    val store = (application as FoxTuneApplication).libraryStore
+    val store = (application as FoxSwayApplication).libraryStore
     private val token = SessionToken(application, ComponentName(application, MediaPlaybackService::class.java))
     private var future: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null

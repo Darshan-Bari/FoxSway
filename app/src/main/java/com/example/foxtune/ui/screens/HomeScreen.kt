@@ -9,8 +9,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -38,6 +41,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -46,7 +50,7 @@ import com.example.foxtune.R
 import com.example.foxtune.model.Library
 import com.example.foxtune.model.MusicService
 import com.example.foxtune.model.OpenMode
-import com.example.foxtune.FoxTuneApplication
+import com.example.foxtune.FoxSwayApplication
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -173,7 +177,7 @@ fun HomeScreen(
                             initialOffsetY = { it / 5 },
                         ),
             ) {
-                val blocker = (LocalContext.current.applicationContext as FoxTuneApplication).runningEngine?.blocker
+                val blocker = (LocalContext.current.applicationContext as FoxSwayApplication).runningEngine?.blocker
                 Card(
                     onClick = onSettings, modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = SurfaceElevated),
@@ -184,7 +188,7 @@ fun HomeScreen(
                             blocker == null -> "Set up or manage the Firefox extension"
                             blocker.busy != null -> blocker.busy.orEmpty()
                             !blocker.checked -> "Check extension status in Settings"
-                            blocker.enabled -> "Enabled for YouTube and YouTube Music in FoxTune"
+                            blocker.enabled -> stringResource(R.string.extension_enabled, stringResource(R.string.app_name))
                             blocker.version != null -> "Disabled · Tap to manage"
                             else -> "Not installed · Tap to set up"
                         }, style = MaterialTheme.typography.bodySmall)
@@ -244,31 +248,42 @@ private fun HeaderSection(modifier: Modifier = Modifier) {
     }
 
     Column(modifier = modifier) {
-        Column(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.End,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = now.format(dayDateFormatter),
-                style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.66f),
-                textAlign = TextAlign.End,
-            )
-            Text(
-                text = now.format(timeFormatter),
-                style = MaterialTheme.typography.labelLarge,
-                color = Color.White.copy(alpha = 0.82f),
-                fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.End,
-            )
+            Row(
+                modifier = Modifier.padding(end = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.ic_foxsway),
+                    contentDescription = null,
+                    modifier = Modifier.size(56.dp),
+                )
+                Image(
+                    painter = painterResource(R.drawable.foxsway_wordmark),
+                    contentDescription = stringResource(R.string.app_name),
+                )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = now.format(dayDateFormatter),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White.copy(alpha = 0.66f),
+                    textAlign = TextAlign.End,
+                )
+                Text(
+                    text = now.format(timeFormatter),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Color.White.copy(alpha = 0.82f),
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.End,
+                )
+            }
         }
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = "FoxTune",
-            style = MaterialTheme.typography.displaySmall,
-            color = Color.White,
-            fontWeight = FontWeight.Bold,
-        )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = "Your music universe",

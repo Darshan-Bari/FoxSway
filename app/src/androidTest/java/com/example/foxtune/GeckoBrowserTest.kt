@@ -28,7 +28,7 @@ class GeckoBrowserTest {
     @Test fun memoryPressureWaitsForTheOutgoingGeckoViewToReleaseItsDisplay() {
         assumeTrue(Build.HARDWARE in setOf("ranchu", "goldfish"))
         compose.runOnUiThread {
-            val engine = (compose.activity.application as FoxTuneApplication).gecko
+            val engine = (compose.activity.application as FoxSwayApplication).gecko
             val tab = engine.tab(MusicService.YOUTUBE_MUSIC)
             engine.activate(tab)
             val view = GeckoView(compose.activity)
@@ -49,7 +49,7 @@ class GeckoBrowserTest {
     @Test fun aLostRendererCanBeReopenedWithoutKeepingMediaOrFullscreen() {
         assumeTrue(Build.HARDWARE in setOf("ranchu", "goldfish"))
         compose.runOnUiThread {
-            val engine = (compose.activity.application as FoxTuneApplication).gecko
+            val engine = (compose.activity.application as FoxSwayApplication).gecko
             val tab = engine.tab(MusicService.YOUTUBE_MUSIC)
             engine.activate(tab)
             try {
@@ -76,7 +76,7 @@ class GeckoBrowserTest {
     @Test fun tabsAreDistinctReusedAndClosedOnMemoryPressure() {
         assumeTrue(Build.HARDWARE in setOf("ranchu", "goldfish"))
         compose.runOnUiThread {
-            val engine = (compose.activity.application as FoxTuneApplication).gecko
+            val engine = (compose.activity.application as FoxSwayApplication).gecko
             val video = engine.tab(MusicService.YOUTUBE)
             val music = engine.tab(MusicService.YOUTUBE_MUSIC)
             assertNotSame(video.session, music.session)
@@ -97,7 +97,7 @@ class GeckoBrowserTest {
     @Test fun signedExtensionBlocksOnlyTheAdFixture() {
         assumeTrue(Build.HARDWARE in setOf("ranchu", "goldfish"))
         assumeTrue(InstrumentationRegistry.getArguments().getString("liveUbo") == "true")
-        val app = compose.activity.application as FoxTuneApplication
+        val app = compose.activity.application as FoxSwayApplication
         compose.onNodeWithText("Settings").performClick()
         val blocker = compose.runOnUiThread { app.gecko.blocker }
         fun waitReady() {
@@ -115,7 +115,7 @@ class GeckoBrowserTest {
             compose.onNodeWithText("Allow and install").performClick()
             waitReady()
             assertTrue(blocker.message, blocker.enabled)
-            Log.i("FoxTuneQA", "Installed signed ${UBlockManager.ID} ${blocker.version}")
+            Log.i("FoxSwayQA", "Installed signed ${UBlockManager.ID} ${blocker.version}")
             compose.activityRule.scenario.recreate()
             compose.runOnUiThread { blocker.refresh() }
             waitReady()
@@ -135,7 +135,7 @@ class GeckoBrowserTest {
             compose.runOnUiThread { blocker.setEnabled(true) }
             waitReady()
             assertTrue(blocker.enabled)
-            Log.i("FoxTuneQA", "Local ad fixture blocked only with uBlock Origin enabled")
+            Log.i("FoxSwayQA", "Local ad fixture blocked only with uBlock Origin enabled")
         } finally {
             compose.runOnUiThread {
                 blocker.request?.respond(false)
@@ -146,11 +146,11 @@ class GeckoBrowserTest {
         }
     }
 
-    private fun probe(app: FoxTuneApplication): String {
+    private fun probe(app: FoxSwayApplication): String {
         val result = AtomicReference<String>()
         val adRequested = AtomicBoolean()
         ServerSocket(0, 8, InetAddress.getByName("127.0.0.1")).use { server ->
-            thread(isDaemon = true, name = "FoxTune-local-fixture") {
+            thread(isDaemon = true, name = "FoxSway-local-fixture") {
                 while (!server.isClosed) {
                     try {
                         server.accept().use { socket ->
@@ -199,7 +199,7 @@ class GeckoBrowserTest {
             try {
                 // uBO can suspend the first request while building its filter database.
                 compose.waitUntil(120_000) { result.get() != null }
-                Log.i("FoxTuneQA", "Local script result: ${result.get()}")
+                Log.i("FoxSwayQA", "Local script result: ${result.get()}")
                 assertEquals("Ad execution must match requests received at the server",
                     result.get() == "control+ad", adRequested.get())
                 return result.get()

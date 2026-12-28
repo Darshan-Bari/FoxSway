@@ -6,8 +6,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.example.foxtune.FoxTuneApplication
+import com.example.foxtune.FoxSwayApplication
+import com.example.foxtune.R
 import com.example.foxtune.engine.UBlockManager
 import com.example.foxtune.ui.theme.FoxOrange
 import com.example.foxtune.ui.theme.SurfaceElevated
@@ -21,7 +23,7 @@ fun ExtensionConsent(manager: UBlockManager?) {
         title = { Text(if (request.update) "Allow new permissions?" else "Install uBlock Origin?") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text("This extension can read and change data on sites you visit inside FoxTune’s Firefox engine, access tabs and manage privacy settings. It does not control other apps.")
+                Text(stringResource(R.string.extension_consent, stringResource(R.string.app_name)))
                 Spacer(Modifier.height(12.dp))
                 Text("Requested by the extension", style = MaterialTheme.typography.titleSmall)
                 request.permissions.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
@@ -35,14 +37,14 @@ fun ExtensionConsent(manager: UBlockManager?) {
 }
 
 @Composable
-fun ExtensionSettings(app: FoxTuneApplication) {
+fun ExtensionSettings(app: FoxSwayApplication) {
     val engine = remember(app) { runCatching { app.gecko }.getOrNull() }
     val manager = engine?.blocker
     var removing by remember { mutableStateOf(false) }
     var clearing by remember { mutableStateOf(false) }
     var cacheMessage by remember { mutableStateOf<String?>(null) }
     if (manager == null) {
-        Text("GeckoView is unavailable. Restart FoxTune or open the site in another browser.")
+        Text(stringResource(R.string.gecko_unavailable, stringResource(R.string.app_name)))
         return
     }
     if (removing) AlertDialog(
@@ -62,7 +64,7 @@ fun ExtensionSettings(app: FoxTuneApplication) {
                 manager.enabled -> "Enabled · ${manager.version}"
                 else -> "Disabled · ${manager.version}"
             }, color = FoxOrange)
-            Text("For YouTube and YouTube Music in FoxTune. The signed Firefox extension downloads from Mozilla and manages its own filter lists.",
+            Text(stringResource(R.string.extension_scope, stringResource(R.string.app_name)),
                 style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             if (manager.busy != null) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())

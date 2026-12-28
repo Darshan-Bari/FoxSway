@@ -15,7 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-class FoxTuneApplication : Application() {
+class FoxSwayApplication : Application() {
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     var runningEngine by mutableStateOf<GeckoViewManager?>(null)
         private set

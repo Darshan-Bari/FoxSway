@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,6 +51,13 @@ import com.example.foxtune.model.MusicService
 import com.example.foxtune.model.OpenMode
 import com.example.foxtune.ui.theme.FoxOrange
 import com.example.foxtune.ui.theme.TextSecondary
+
+internal val OpenMode.label: String
+    @Composable get() = when (this) {
+        OpenMode.APP -> "App or browser"
+        OpenMode.BROWSER -> "Browser"
+        OpenMode.EMBEDDED -> stringResource(R.string.app_name)
+    }
 
 internal val MusicService.logo: Int
     get() = when (this) {
@@ -192,7 +200,7 @@ fun ServiceCard(
                         val label = when (mode) {
                             OpenMode.APP -> "Open app or browser"
                             OpenMode.BROWSER -> "Open in browser"
-                            OpenMode.EMBEDDED -> "Browse in FoxTune"
+                            OpenMode.EMBEDDED -> stringResource(R.string.browse_in_app, mode.label)
                         }
                         DropdownMenuItem(
                             text = { Text(label) },

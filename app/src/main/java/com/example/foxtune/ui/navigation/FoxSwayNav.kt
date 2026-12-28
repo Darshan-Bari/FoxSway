@@ -6,6 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -13,7 +14,8 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
 import android.net.Uri
-import com.example.foxtune.FoxTuneApplication
+import com.example.foxtune.FoxSwayApplication
+import com.example.foxtune.R
 import com.example.foxtune.model.BrowserDestination
 import com.example.foxtune.ui.components.ExtensionConsent
 import com.example.foxtune.engine.MediaSessionBridge
@@ -38,7 +40,7 @@ object Routes {
 }
 
 @Composable
-fun FoxTuneNavHost(
+fun FoxSwayNavHost(
     modifier: Modifier = Modifier,
     player: MediaSessionBridge = viewModel(),
     pending: BrowserDestination? = null,
@@ -80,7 +82,7 @@ fun FoxTuneNavHost(
         player.store.opened(service.id)
     }
 
-    ExtensionConsent((context.applicationContext as FoxTuneApplication).runningEngine?.blocker)
+    ExtensionConsent((context.applicationContext as FoxSwayApplication).runningEngine?.blocker)
     LaunchedEffect(pending) {
         if (pending != null) {
             expanded = false
@@ -105,7 +107,7 @@ fun FoxTuneNavHost(
                 TextButton(onClick = {
                     failedService = null
                     launch(service, OpenMode.EMBEDDED)
-                }) { Text("Browse in FoxTune") }
+                }) { Text(stringResource(R.string.browse_in_app, stringResource(R.string.app_name))) }
             },
             dismissButton = { TextButton(onClick = { failedService = null }) { Text("Cancel") } },
         )

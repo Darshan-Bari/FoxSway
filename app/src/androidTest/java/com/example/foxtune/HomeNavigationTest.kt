@@ -1,12 +1,16 @@
 package com.example.foxtune
 
 import android.content.ComponentName
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.os.Build
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.example.foxtune.service.MediaPlaybackService
 import java.util.concurrent.TimeUnit
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -18,6 +22,16 @@ import org.junit.Test
 
 class HomeNavigationTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+
+    @Test fun launcherAndHomeShowFoxSway() {
+        val activity = compose.activity
+        val info = activity.applicationInfo
+        assertEquals("FoxSway", info.loadLabel(activity.packageManager).toString())
+        val icon = info.loadIcon(activity.packageManager) as AdaptiveIconDrawable
+        assertNotNull(icon.foreground)
+        if (Build.VERSION.SDK_INT >= 33) assertNotNull(icon.monochrome)
+        compose.onNodeWithContentDescription("FoxSway").assertIsDisplayed()
+    }
 
     @Test fun controllerConnectsToThePlaybackService() {
         val context = compose.activity.applicationContext
@@ -39,7 +53,7 @@ class HomeNavigationTest {
         compose.onNodeWithContentDescription("More ways to open Spotify")
             .performScrollTo().performClick()
         compose.onNodeWithText("Open in browser").assertIsDisplayed()
-        compose.onNodeWithText("Browse in FoxTune").assertIsDisplayed()
+        compose.onNodeWithText("Browse in FoxSway").assertIsDisplayed()
     }
 
     @Test fun libraryHasPickerAndSeparateFavoritesAndRecentViews() {

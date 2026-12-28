@@ -18,7 +18,7 @@ import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
 import androidx.core.content.ContextCompat
-import com.example.foxtune.FoxTuneApplication
+import com.example.foxtune.FoxSwayApplication
 import com.example.foxtune.MainActivity
 import com.example.foxtune.R
 import com.example.foxtune.engine.SiteTab
@@ -26,7 +26,7 @@ import org.mozilla.geckoview.MediaSession as GeckoMedia
 
 /** Android transport controls for the selected Gecko tab. Gecko owns the actual stream. */
 class BrowserPlaybackService : Service() {
-    private val engine get() = (application as FoxTuneApplication).runningEngine
+    private val engine get() = (application as FoxSwayApplication).runningEngine
     private val tab get() = engine?.playbackTab
     private val handler = Handler(Looper.getMainLooper())
     private val expire = Runnable { if (tab?.playing != true) stopSelf() }
@@ -81,7 +81,7 @@ class BrowserPlaybackService : Service() {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL, "Browser playback", NotificationManager.IMPORTANCE_LOW)
         )
-        controls = MediaSession(this, "FoxTune browser").apply {
+        controls = MediaSession(this, "${getString(R.string.app_name)} browser").apply {
             setCallback(transport, handler)
             setSessionActivity(PendingIntent.getActivity(
                 this@BrowserPlaybackService, 0,
@@ -174,7 +174,7 @@ class BrowserPlaybackService : Service() {
             this, 0, Intent(this, BrowserPlaybackService::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE
         )
         return Notification.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(R.drawable.ic_foxsway_mono)
             .setContentTitle(title).setContentText(artist)
             .setContentIntent(controls.controller.sessionActivity)
             .setOnlyAlertOnce(true).setOngoing(playing)

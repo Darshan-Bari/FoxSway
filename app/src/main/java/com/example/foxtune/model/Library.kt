@@ -1,10 +1,6 @@
 package com.example.foxtune.model
 
-enum class OpenMode(val label: String) {
-    APP("App or browser"),
-    BROWSER("Browser"),
-    EMBEDDED("FoxTune"),
-}
+enum class OpenMode { APP, BROWSER, EMBEDDED }
 
 data class Track(val uri: String, val title: String)
 

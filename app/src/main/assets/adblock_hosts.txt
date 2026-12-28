@@ -1,4 +1,4 @@
-# FoxTune AdBlock Hosts List
+# FoxSway AdBlock Hosts List
 # Format: one domain per line (no 0.0.0.0 prefix needed)
 # Sources: EasyList, EasyPrivacy, uBlock Origin uAssets, Peter Lowe's list
 

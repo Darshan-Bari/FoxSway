@@ -26,7 +26,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.example.foxtune.FoxTuneApplication
+import com.example.foxtune.FoxSwayApplication
 import com.example.foxtune.engine.openService
 import com.example.foxtune.model.MusicService
 import com.example.foxtune.ui.components.FloatingDraggableMenu
@@ -39,7 +39,7 @@ internal fun GeckoScreen(
     service: MusicService, initialUrl: String?, onClose: () -> Unit, onHome: () -> Unit, modifier: Modifier,
 ) {
     val context = LocalContext.current
-    val application = context.applicationContext as FoxTuneApplication
+    val application = context.applicationContext as FoxSwayApplication
     val owner = LocalLifecycleOwner.current
     val view = LocalView.current
     var retry by remember(service) { mutableIntStateOf(0) }

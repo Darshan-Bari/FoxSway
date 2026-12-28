@@ -123,11 +123,11 @@ class BackgroundPlaybackTest {
     @Test fun pickerToScreenOffPlaybackAndMediaKeys() {
         // Screen power changes and temporary documents are for a clean emulator only.
         assumeTrue(Build.HARDWARE in setOf("ranchu", "goldfish"))
-        val app = compose.activity.application as FoxTuneApplication
+        val app = compose.activity.application as FoxSwayApplication
         val store = app.libraryStore
         assumeTrue(store.library.value.tracks.isEmpty())
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        val name = "FoxTuneQA${SystemClock.elapsedRealtime()}"
+        val name = "FoxSwayQA${SystemClock.elapsedRealtime()}"
         val uri = silentWave(app, name)
         var controller: MediaController? = null
         try {
@@ -192,7 +192,7 @@ class BackgroundPlaybackTest {
             assertEquals(track, restored.library.value.tracks.single())
             assertEquals(store.bookmark.value, restored.bookmark.value)
             assertEquals(track.uri, restored.library.value.recent.first())
-            Log.i("FoxTuneQA", "screenOffMs=$screenOffMs firstSaveMs=$first pausedMs=$pausedAt " +
+            Log.i("FoxSwayQA", "screenOffMs=$screenOffMs firstSaveMs=$first pausedMs=$pausedAt " +
                 "resumedMs=${store.bookmark.value?.positionMs} pssKiB=$initialPss,${Debug.getPss()}")
             device.wakeUp()
             device.executeShellCommand("wm dismiss-keyguard")

@@ -23,7 +23,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.example.foxtune.FoxTuneApplication
+import com.example.foxtune.FoxSwayApplication
 import com.example.foxtune.engine.openService
 import com.example.foxtune.model.MusicService
 import com.example.foxtune.ui.components.BrowserPane
@@ -51,7 +51,7 @@ fun BrowserScreen(
         return
     }
     val context = LocalContext.current
-    val app = context.applicationContext as FoxTuneApplication
+    val app = context.applicationContext as FoxSwayApplication
     val owner = LocalLifecycleOwner.current
     var browser by remember(service) { mutableStateOf<BrowserPane?>(null) }
     var loading by remember(service) { mutableStateOf(true) }

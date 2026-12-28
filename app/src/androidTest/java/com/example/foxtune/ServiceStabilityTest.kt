@@ -64,7 +64,7 @@ class ServiceStabilityTest {
 
     @Test fun favoriteAndDefaultSurviveActivityRecreation() {
         assumeTrue(Build.HARDWARE in setOf("ranchu", "goldfish"))
-        val app = compose.activity.application as FoxTuneApplication
+        val app = compose.activity.application as FoxSwayApplication
         val store = app.libraryStore
         val service = MusicService.SPOTIFY
         val original = store.library.value
@@ -89,7 +89,7 @@ class ServiceStabilityTest {
 
     @Test fun servicePagesUseTheExpectedEngineAndDetachOnExit() {
         assumeTrue(Build.HARDWARE in setOf("ranchu", "goldfish"))
-        val app = compose.activity.application as FoxTuneApplication
+        val app = compose.activity.application as FoxSwayApplication
         val store = app.libraryStore
         assumeTrue(store.library.value.recent.isEmpty())
         val root = compose.activity.window.decorView
@@ -104,7 +104,7 @@ class ServiceStabilityTest {
                     compose.onNodeWithText(service.displayName).performScrollTo().performClick()
                 } else {
                     compose.onNodeWithContentDescription(menu).performScrollTo().performClick()
-                    compose.onNodeWithText("Browse in FoxTune").performClick()
+                    compose.onNodeWithText("Browse in FoxSway").performClick()
                 }
                 // A cold emulator can spend over 30 seconds loading a site's scripts.
                 compose.waitUntil(timeoutMillis = 90_000) {
@@ -145,7 +145,7 @@ class ServiceStabilityTest {
                 compose.waitUntil(8_000) {
                     compose.runOnUiThread { root.allViews.none { it is WebView || it is GeckoView } }
                 }
-                Log.i("FoxTuneQA", "service=${service.id} result=$result afterClosePssKiB=${Debug.getPss()}")
+                Log.i("FoxSwayQA", "service=${service.id} result=$result afterClosePssKiB=${Debug.getPss()}")
             }
         } finally {
             store.clearRecent()

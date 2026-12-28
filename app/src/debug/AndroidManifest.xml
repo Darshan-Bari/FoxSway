@@ -7,12 +7,12 @@
             android:exported="false"
             android:hardwareAccelerated="true"
             android:label="Spotify Clean WebView Test"
-            android:theme="@style/Theme.FoxTune" />
+            android:theme="@style/Theme.FoxSway" />
         <activity
             android:name=".debug.SpotifyWebViewTestActivity"
             android:exported="false"
             android:label="Spotify Raw WebView Test"
-            android:theme="@style/Theme.FoxTune" />
+            android:theme="@style/Theme.FoxSway" />
     </application>
 
 </manifest>

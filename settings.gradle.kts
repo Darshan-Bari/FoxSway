@@ -26,5 +26,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "FoxTune"
+rootProject.name = "FoxSway"
 include(":app")

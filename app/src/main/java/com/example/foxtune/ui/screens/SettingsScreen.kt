@@ -16,7 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.foxtune.FoxTuneApplication
+import com.example.foxtune.FoxSwayApplication
 import com.example.foxtune.R
 import com.example.foxtune.ui.components.ExtensionSettings
 import com.example.foxtune.ui.theme.AmoledBlack
@@ -35,7 +35,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val context       = LocalContext.current
-    val app           = context.applicationContext as FoxTuneApplication
+    val app           = context.applicationContext as FoxSwayApplication
     val counter = app.adBlocker.counter
     val sessionCount by counter.session.collectAsState()
     val status by app.filters.status.collectAsState()
@@ -154,7 +154,7 @@ fun SettingsScreen(
                     color = TextSecondary,
                 )
                 Text(
-                    text = "These domain lists only affect Spotify inside FoxTune. They do not update uBlock Origin.",
+                    text = stringResource(R.string.domain_filter_scope, stringResource(R.string.app_name)),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Button(

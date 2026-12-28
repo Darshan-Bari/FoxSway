@@ -18,8 +18,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
-import com.example.foxtune.ui.navigation.FoxTuneNavHost
-import com.example.foxtune.ui.theme.FoxTuneTheme
+import com.example.foxtune.ui.navigation.FoxSwayNavHost
+import com.example.foxtune.ui.theme.FoxSwayTheme
 
 class MainActivity : ComponentActivity() {
     private var pending by mutableStateOf<BrowserDestination?>(null)
@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
         super.onUserLeaveHint()
         // Android 12+ handles the Home gesture automatically using the current video state.
         if (Build.VERSION.SDK_INT < 31 &&
-            (application as FoxTuneApplication).runningEngine?.canEnterPictureInPicture == true &&
+            (application as FoxSwayApplication).runningEngine?.canEnterPictureInPicture == true &&
             packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
         ) {
             runCatching { enterPictureInPictureMode(PictureInPictureParams.Builder().build()) }
@@ -54,7 +54,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        (application as FoxTuneApplication).adBlocker.counter.flush()
+        (application as FoxSwayApplication).adBlocker.counter.flush()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,8 +65,8 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         setContent {
-            FoxTuneTheme {
-                FoxTuneNavHost(modifier = Modifier.fillMaxSize(), pending = pending, onHandled = { pending = null })
+            FoxSwayTheme {
+                FoxSwayNavHost(modifier = Modifier.fillMaxSize(), pending = pending, onHandled = { pending = null })
             }
         }
     }

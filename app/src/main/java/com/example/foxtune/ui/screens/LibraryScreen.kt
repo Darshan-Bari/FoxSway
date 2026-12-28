@@ -35,6 +35,7 @@ import com.example.foxtune.engine.MediaSessionBridge
 import com.example.foxtune.model.MusicService
 import com.example.foxtune.model.Track
 import com.example.foxtune.ui.theme.*
+import com.example.foxtune.ui.components.label
 import com.example.foxtune.ui.components.logo
 
 private enum class LibraryTab(val title: String) { TRACKS("Tracks"), FAVORITES("Favorites"), RECENT("Recent") }

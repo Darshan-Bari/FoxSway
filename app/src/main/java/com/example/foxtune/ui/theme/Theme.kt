@@ -5,7 +5,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-private val FoxTuneColorScheme =
+private val FoxSwayColorScheme =
     darkColorScheme(
         primary = FoxOrange,
         onPrimary = Color.Black,
@@ -20,9 +20,9 @@ private val FoxTuneColorScheme =
     )
 
 @Composable
-fun FoxTuneTheme(content: @Composable () -> Unit) {
+fun FoxSwayTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = FoxTuneColorScheme,
+        colorScheme = FoxSwayColorScheme,
         typography = Typography,
         content = content,
     )

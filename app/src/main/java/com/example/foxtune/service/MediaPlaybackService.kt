@@ -12,10 +12,12 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
-import com.example.foxtune.FoxTuneApplication
+import com.example.foxtune.FoxSwayApplication
 import com.example.foxtune.MainActivity
+import com.example.foxtune.R
 import com.example.foxtune.model.Bookmark
 import com.example.foxtune.model.Track
 import com.google.common.util.concurrent.Futures
@@ -30,7 +32,7 @@ internal fun Track.mediaItem(): MediaItem = MediaItem.Builder()
 /** The service is the only owner of audio playback. Activities connect through MediaController. */
 @OptIn(UnstableApi::class)
 class MediaPlaybackService : MediaSessionService() {
-    private val store get() = (application as FoxTuneApplication).libraryStore
+    private val store get() = (application as FoxSwayApplication).libraryStore
     private lateinit var session: MediaSession
     private val handler = Handler(Looper.getMainLooper())
     private var recordedUri: String? = null
@@ -86,6 +88,9 @@ class MediaPlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
+        setMediaNotificationProvider(DefaultMediaNotificationProvider(this).apply {
+            setSmallIcon(R.drawable.ic_foxsway_mono)
+        })
         val player = ExoPlayer.Builder(this)
             .setAudioAttributes(AudioAttributes.DEFAULT, true)
             .setHandleAudioBecomingNoisy(true)

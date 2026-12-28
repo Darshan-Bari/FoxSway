@@ -44,7 +44,7 @@ class GeckoViewManager(context: Context) {
             try {
                 app.startForegroundService(Intent(app, BrowserPlaybackService::class.java))
             } catch (error: IllegalStateException) {
-                Log.w("FoxTune", "Android declined background media service startup", error)
+                Log.w("FoxSway", "Android declined background media service startup", error)
             }
         }
     }
@@ -75,7 +75,7 @@ class GeckoViewManager(context: Context) {
         if (playbackTab !== tab) deactivate(tab)
     }
 
-    /** Leaving this destination inside FoxTune must silence it, even during a tab switch. */
+    /** Leaving this destination inside FoxSway must silence it, even during a tab switch. */
     fun deactivate(tab: SiteTab) {
         if (active !== tab) return
         active = null

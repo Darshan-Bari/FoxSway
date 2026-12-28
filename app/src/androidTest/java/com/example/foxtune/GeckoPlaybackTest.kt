@@ -54,7 +54,7 @@ class GeckoPlaybackTest {
           player.oncanplay = () => { if (player.paused) document.title = 'ready'; };
           player.ontimeupdate = () => document.title = 'position-' + Math.floor(player.currentTime * 1000);
           if ('mediaSession' in navigator) {
-            navigator.mediaSession.metadata = new MediaMetadata({title: 'FoxTune playback test'});
+            navigator.mediaSession.metadata = new MediaMetadata({title: 'FoxSway playback test'});
             player.onplaying = () => navigator.mediaSession.playbackState = 'playing';
             player.onpause = () => navigator.mediaSession.playbackState = 'paused';
           }
@@ -69,7 +69,7 @@ class GeckoPlaybackTest {
 
     private fun exercise(service: MusicService) {
         assumeTrue(Build.HARDWARE in setOf("ranchu", "goldfish"))
-        val app = compose.activity.application as FoxTuneApplication
+        val app = compose.activity.application as FoxSwayApplication
         assumeTrue(app.libraryStore.library.value.recent.isEmpty())
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val position = AtomicLong()
@@ -122,7 +122,7 @@ class GeckoPlaybackTest {
                 tab.session.navigationDelegate = tab
             }
             // A freshly booted emulator can still have a system dialog in front of
-            // FoxTune. Only send the tap when this activity owns the focused window.
+            // FoxSway. Only send the tap when this activity owns the focused window.
             device.waitForIdle()
             if (!compose.runOnUiThread { root.hasWindowFocus() }) {
                 val windows = device.executeShellCommand("dumpsys window displays")
@@ -130,7 +130,7 @@ class GeckoPlaybackTest {
                     "mCurrentFocus=" in it && "Application Not Responding: com.android.systemui}" in it
                 }) {
                     // A slow AOSP boot can leave this specific emulator dialog open.
-                    // Wait for System UI. Never dismiss an error belonging to FoxTune.
+                    // Wait for System UI. Never dismiss an error belonging to FoxSway.
                     device.findObject(By.res("android", "aerr_wait"))?.click()
                 }
             }
@@ -163,7 +163,7 @@ class GeckoPlaybackTest {
             compose.onNodeWithText("Home").performClick()
             compose.waitUntil(15_000) { !tab.playing }
             compose.waitUntil(15_000) { browserController(app) == null }
-            Log.i("FoxTuneQA", "Gecko ${service.id} playback and pause on in-app Home passed")
+            Log.i("FoxSwayQA", "Gecko ${service.id} playback and pause on in-app Home passed")
         } finally {
             if (!device.isScreenOn) device.wakeUp()
             compose.runOnUiThread {
@@ -178,13 +178,13 @@ class GeckoPlaybackTest {
     }
 
     @Suppress("DEPRECATION")
-    private fun browserController(app: FoxTuneApplication): MediaController? =
+    private fun browserController(app: FoxSwayApplication): MediaController? =
         app.getSystemService(NotificationManager::class.java).activeNotifications
             .firstOrNull { it.notification.channelId == "browser_playback" }
             ?.notification?.extras?.getParcelable<MediaSession.Token>(Notification.EXTRA_MEDIA_SESSION)
             ?.let { MediaController(app, it) }
 
-    private fun verifyBackground(app: FoxTuneApplication, device: UiDevice, position: AtomicLong) {
+    private fun verifyBackground(app: FoxSwayApplication, device: UiDevice, position: AtomicLong) {
         fun await(description: String, condition: () -> Boolean) {
             val until = SystemClock.elapsedRealtime() + 30_000
             while (!condition()) {
@@ -202,7 +202,7 @@ class GeckoPlaybackTest {
         await("minimized page playback") { position.get() >= minimized + 5_000 }
         assertTrue(device.isScreenOn)
         val afterHome = position.get()
-        Log.i("FoxTuneQA", "Gecko minimized positionMs=$minimized..$afterHome")
+        Log.i("FoxSwayQA", "Gecko minimized positionMs=$minimized..$afterHome")
         device.sleep()
         assertFalse(device.isScreenOn)
         val before = position.get()
@@ -219,7 +219,7 @@ class GeckoPlaybackTest {
         await("resume on the same page") {
             remote.playbackState?.state == PlaybackState.STATE_PLAYING && position.get() >= paused + 2_000
         }
-        Log.i("FoxTuneQA", "Gecko screen-off positionMs=$before..$after resumedMs=${position.get()}")
+        Log.i("FoxSwayQA", "Gecko screen-off positionMs=$before..$after resumedMs=${position.get()}")
         device.wakeUp()
         device.executeShellCommand("wm dismiss-keyguard")
         app.startActivity(Intent(app, MainActivity::class.java)
@@ -233,7 +233,7 @@ class GeckoPlaybackTest {
         val direct = position.get()
         await("direct screen lock") { position.get() >= direct + 5_000 }
         assertFalse(device.isScreenOn)
-        Log.i("FoxTuneQA", "Gecko direct lock positionMs=$direct..${position.get()}")
+        Log.i("FoxSwayQA", "Gecko direct lock positionMs=$direct..${position.get()}")
         device.wakeUp()
         device.executeShellCommand("wm dismiss-keyguard")
         await("unlock into the same tab") { device.currentPackageName == app.packageName }

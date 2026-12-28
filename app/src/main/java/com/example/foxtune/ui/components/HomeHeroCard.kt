@@ -14,10 +14,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.foxtune.R
 import com.example.foxtune.ui.theme.FoxOrange
 import com.example.foxtune.ui.theme.TextSecondary
 
@@ -64,7 +66,7 @@ fun HomeHeroCard(
             Spacer(modifier = Modifier.height(6.dp))
 
             Text(
-                text = "FoxTune",
+                text = stringResource(R.string.app_name),
                 style = MaterialTheme.typography.labelSmall,
                 color = FoxOrange.copy(alpha = 0.82f),
                 textAlign = TextAlign.Center,

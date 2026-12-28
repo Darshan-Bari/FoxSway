@@ -46,7 +46,7 @@ class LiveSiteTest {
         val args = InstrumentationRegistry.getArguments()
         assumeTrue(args.getString("siteProbe") == "true" && args.getString("verifyRestart") == "true")
         assumeTrue(Build.HARDWARE in setOf("ranchu", "goldfish"))
-        val app = compose.activity.application as FoxTuneApplication
+        val app = compose.activity.application as FoxSwayApplication
         val engine = compose.runOnUiThread { app.gecko }
         val manager = engine.blocker
         compose.waitUntil(90_000) { manager.busy == null }
@@ -56,7 +56,7 @@ class LiveSiteTest {
         compose.runOnUiThread { manager.refresh() }
         compose.waitUntil(60_000) { manager.busy == null }
         assertTrue(manager.enabled && manager.version == version)
-        Log.i("FoxTuneQA", "uBO $version still enabled after process restart and cache clear")
+        Log.i("FoxSwayQA", "uBO $version still enabled after process restart and cache clear")
         if (args.getString("removeTestInstall") == "true") {
             compose.runOnUiThread { manager.remove() }
             compose.waitUntil(90_000) { manager.busy == null }
@@ -68,7 +68,7 @@ class LiveSiteTest {
         val args = InstrumentationRegistry.getArguments()
         assumeTrue(args.getString("siteProbe") == "true")
         assumeTrue(Build.HARDWARE in setOf("ranchu", "goldfish"))
-        val app = compose.activity.application as FoxTuneApplication
+        val app = compose.activity.application as FoxSwayApplication
         val engine = compose.runOnUiThread { app.gecko }
         val manager = engine.blocker
         val controller = engine.runtime.webExtensionController
@@ -111,7 +111,7 @@ class LiveSiteTest {
                             if (addon != null) it.session.webExtensionController.setActionDelegate(addon, actions)
                         }
                     }
-                    Log.i("FoxTuneQA", "Opening ${site.id} uBO=${manager.version ?: "off"}")
+                    Log.i("FoxSwayQA", "Opening ${site.id} uBO=${manager.version ?: "off"}")
                     compose.onNodeWithText(site.displayName).performScrollTo().performClick()
                     compose.waitUntil(180_000) { tab.failure != null || (!tab.loading && tab.loadedUrl != null) }
                     assertTrue(tab.failure, tab.failure == null && site.allowsPage(checkNotNull(tab.loadedUrl)))
@@ -121,7 +121,7 @@ class LiveSiteTest {
                     val results = compose.runOnUiThread {
                         counts.filterKeys { it.startsWith(prefix) }.mapKeys { it.key.removePrefix(prefix) }.toSortedMap()
                     }
-                    Log.i("FoxTuneQA", "site=${site.id} uBO=${manager.version ?: "off"} badge=${badge.ifBlank { "none" }} counts=$results")
+                    Log.i("FoxSwayQA", "site=${site.id} uBO=${manager.version ?: "off"} badge=${badge.ifBlank { "none" }} counts=$results")
                     // A deliberately missing GIF can fail decoding after receiving an HTTP
                     // response. Headers prove network access independently of decoding.
                     val reachedSite = "document.complete" in results && "control.headers" in results
