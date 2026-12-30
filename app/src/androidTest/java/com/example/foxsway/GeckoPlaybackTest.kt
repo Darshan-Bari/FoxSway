@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.Lifecycle
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
@@ -199,8 +200,18 @@ class GeckoPlaybackTest {
         val remote = checkNotNull(browserController(app))
         // Check Android Home separately, before turning the display off. A single
         // combined wait could otherwise hide a pause during the transition.
-        assertTrue(device.pressHome())
-        await("minimized activity") { device.currentPackageName != app.packageName }
+        // The Home key acknowledgement and accessibility package can be stale on an
+        // emulator. Require this very activity to stop before measuring background audio.
+        val activity = compose.activity
+        fun foreground() = compose.runOnUiThread {
+            activity.lifecycle.currentState == Lifecycle.State.RESUMED && activity.hasWindowFocus()
+        }
+        device.pressHome()
+        await("minimized activity") {
+            compose.runOnUiThread {
+                activity.lifecycle.currentState == Lifecycle.State.CREATED && !activity.hasWindowFocus()
+            }
+        }
         val minimized = position.get()
         await("minimized page playback") { position.get() >= minimized + 5_000 }
         assertTrue(device.isScreenOn)
@@ -227,7 +238,7 @@ class GeckoPlaybackTest {
         device.executeShellCommand("wm dismiss-keyguard")
         app.startActivity(Intent(app, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-        await("return from lock screen") { device.currentPackageName == app.packageName }
+        await("return from lock screen") { foreground() }
         val foreground = position.get()
         await("resumed foreground playback") { position.get() >= foreground + 1_000 }
 
@@ -239,7 +250,7 @@ class GeckoPlaybackTest {
         Log.i("FoxSwayQA", "Gecko direct lock positionMs=$direct..${position.get()}")
         device.wakeUp()
         device.executeShellCommand("wm dismiss-keyguard")
-        await("unlock into the same tab") { device.currentPackageName == app.packageName }
+        await("unlock into the same tab") { foreground() }
         compose.waitForIdle()
     }
 }
