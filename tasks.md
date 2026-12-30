@@ -12,19 +12,19 @@ Goal — open the real YouTube and YouTube Music websites inside FoxSway with Mo
 ## 2. Make the websites the primary experience
 
 - [x] Share one lazy GeckoRuntime. Keep separate sessions for YouTube and YouTube Music in one persistent profile.
-- [x] Prefer embedded browsing for both services. Preserve explicit saved preferences and existing external launch options.
+- [x] Keep every launch in FoxSway. Ignore old external app and browser preferences.
 - [x] Keep original website layouts. Support Back, fullscreen, reload, site switching, lifecycle cleanup and recovery from failed loads and renderer crashes.
-- [x] Restrict navigation and permissions. Use a visible external-browser option for unsupported sign-in flows.
+- [x] Restrict player navigation to approved HTTPS pages. Open first-party sign-in in the protected FoxSway window.
 
 ## 3. Enable uBlock Origin
 
 - [x] Offer user-approved installation of Mozilla's signed uBlock Origin extension. Check its identity and present permissions.
 - [x] Report actual extension state, handle errors and provide update, enable and disable controls.
-- [x] Keep the legacy domain filters separate from GeckoView. Never represent a filter list or a successful page load as proof that uBlock works.
+- [x] Remove legacy WebView domain filters. Keep uBlock Origin as the only site filter.
 
 ## 4. Integrate with Android
 
-- [x] Connect the existing Compose UI, local player, service launch preferences and browser settings.
+- [x] Connect the Compose UI, local audio player, shortcuts and player settings.
 - [x] Add direct launch shortcuts, handle supported shared links and provide cache management.
 - [x] Verify a browser media session, fullscreen, Android Back, picture-in-picture eligibility and pause on FoxSway’s own Home screen.
 - [x] Preserve the selected media session on Android Home and screen lock. Provide a foreground service, lock-screen controls, audio focus handling and pause on headphone disconnect.
@@ -32,23 +32,22 @@ Goal — open the real YouTube and YouTube Music websites inside FoxSway with Mo
 ### YouTube accounts in FoxSway
 
 - [x] Use a temporary screenshot-protected window for the two YouTube sites’ own login pages. Show the current host, restrict navigation and share the player’s persistent GeckoView profile. Keep OAuth authorization outside the player.
-- [x] Keep the existing player on cancel. Offer separate browser tabs as a fallback and keep Spotify independent. Add a confirmed cookie removal action in Settings.
+- [x] Preserve the player on cancel, offer retry in the app and support confirmed cookie removal in Settings.
 - [x] Check both empty Google prompts with the signed extension enabled and no Firefox installation.
 - [ ] Complete a manual test account login if Google permits it, including any additional verification. Confirm the account on both websites after switching, restarting, background playback and cookie removal. Check a real ad opportunity separately.
 
-### Google sign-in and browser sessions
+### YouTube-only navigation
 
-- [x] Add an Accounts chooser to Home, service menus and embedded browsers. Launch fixed provider sign-in pages in a browser-owned Android Custom Tab.
-- [x] Share a pinned browser between YouTube and YouTube Music. Keep Spotify independent. Apply the choices to cards, favorites, recent services, shortcuts and supported shared links.
-- [x] Restore previous defaults without touching browser sessions. Handle missing browsers without silently changing the selected browser.
-- [x] Verify Android’s non-default browser discovery, the three provider login screens, shortcut routing and sanitized shared links.
+- [x] Remove the third streaming service, its debug activities, WebView, domain lists and artwork.
+- [x] Remove Custom Tabs, browser discovery, external launchers and saved routing choices. Keep local files, favorites, recents and shared links.
+- [x] Limit Accounts to YouTube and YouTube Music. Verify both sign-in windows run inside FoxSway and use the player’s non-private profile settings.
 
 ### Fullscreen service screens
 
 - [x] Replace the wallpaper, clock and floating controls with a compact service list, illustrated header and native bottom navigation.
-- [x] Offer Home, Refresh, Accounts and browser handoff via two-finger tap, accessibility action and hardware Menu key. Suppress controls during fullscreen video.
+- [x] Offer Home, Refresh and Accounts via two-finger tap, accessibility action and hardware Menu key. Suppress controls during fullscreen video.
 - [x] Show a service icon on first load, ignore the initial empty document, and reveal the page on first contentful paint or successful load. Offer Reload and Back to FoxSway after 12 seconds. Request the site’s dark theme in GeckoView.
-- [x] Keep the built-in player as the default. Only save account routing when selected. Recognize trusted sign-in links without forwarding arbitrary login parameters or closing the Music page.
+- [x] Recognize sign-in links without forwarding arbitrary login parameters or closing the Music page.
 
 ## 5. Verify and document
 
@@ -69,14 +68,22 @@ Goal — open the real YouTube and YouTube Music websites inside FoxSway with Mo
 - [ ] With media you have permission to play on each site, check Android Home, app switching, direct screen lock, track transitions and lock-screen controls. Record the phone model, Android version and whether the service permits background playback.
 - [ ] Check seeking, fullscreen rotation, Back, picture-in-picture, headphone disconnect, audio interruptions and battery use.
 - [ ] Check in-stream ad behavior on permitted media with a comparable control. A run without an ad opportunity is inconclusive.
-- [ ] With a test account, complete Google sign-in and confirm YouTube and Music reuse the browser session after restart. Check Spotify’s separate Google login, account switching, sign-out, offline retry and restoring defaults. Confirm embedded sessions remain separate.
+- [ ] Verify the signed-in profile, subscriptions and personal library in both services. Check restart, switching accounts, offline retry and sign-out.
 - [ ] Verify the signed, shrunk release on a device before publishing. Record a short demonstration with the controlled filtering check and measured size for the project portfolio.
 
 ## Emulator results
 
-### In-app account checks
+### YouTube-only build
 
-On a fresh Android 15 emulator with no Firefox install, signed uBlock Origin 1.78.2 was enabled in FoxSway. YouTube and Music both reached accounts.google.com and displayed the empty email prompt. The first check could see only the hostname. Enabling Gecko’s accessibility tree in the opt-in test allowed the test runner to verify the public form labels. No credentials were entered. The test confirmed cancellation and browser fallback without changing player preferences or recents. An identifier prompt does not prove Google will accept a particular account.
+The ARM64 debug APK measured 116,557,933 bytes and passed Android’s signature check. All 20 JVM tests passed. Lint reported 0 errors and 13 warnings.
+
+On a disposable Android 15 emulator with uBlock Origin 1.78.2 enabled and no Chrome or Firefox installation, seven account and navigation tests passed. Both services reached the Google email prompt in FoxSway. The login window used a non-private GeckoView session with the same storage context ID as the selected player. The tests checked cancellation, protected navigation, the two service options, shortcuts, Settings and Library. No account credentials were entered. Google acceptance, two-step verification, cross-site account persistence and signed-in ad filtering are still unverified.
+
+Two more Android tests passed in the same profile. Both signed-out services reached their approved GeckoView pages and detached on Home. On the Music route the generated test audio advanced 5,221 ms when minimized, 11,373 ms with the display off and 5,164 ms during a direct lock. Pause and resume worked. This is a controlled playback test, not an authenticated track.
+
+### Earlier in-app account checks
+
+On a fresh Android 15 emulator with no Firefox install, signed uBlock Origin 1.78.2 was enabled in FoxSway. YouTube and Music both reached accounts.google.com and displayed the empty email prompt. The first check could see only the hostname. Enabling Gecko’s accessibility tree in the opt-in test allowed the test runner to verify the public form labels. No credentials were entered. The test confirmed cancellation without changing player preferences or recents. An identifier prompt does not prove Google will accept a particular account.
 
 The debug build and all 33 JVM tests passed. Lint reported 0 errors and 16 warnings. The ARM64 debug APK measured 116,987,135 bytes. To repeat the live check, use an empty English-language emulator and run `YouTubeAccountTest` with instrumentation argument `-e liveAccounts true`.
 
@@ -90,21 +97,15 @@ On a disposable Android 15 x86-64 emulator without Firefox, a sign-in request on
 
 The first background run failed at the Android Home keypress assertion. The isolated retry passed. With generated test audio, the GeckoView media clock advanced from 3,123 to 8,250 ms after minimizing, from 8,559 to 18,602 ms with the screen off and from 26,462 to 31,578 ms after a direct lock. Android pause and resume worked. These numbers measure the test page, not an authenticated YouTube Music track.
 
-In a separate run, signed uBlock Origin 1.78.2 blocked the local ad script while allowing the control script. Disabling the extension restored both scripts. This does not verify live in-stream ads. The website’s signed-in session remains in the selected browser, outside the built-in player.
+In a separate run, signed uBlock Origin 1.78.2 blocked the local ad script while allowing the control script. Disabling the extension restored both scripts. This does not verify live in-stream ads.
 
 On the final dark-theme build, the generated audio advanced 5.2 seconds while minimized, 10.3 seconds with the screen off and 5.0 seconds during a direct lock. Android’s System UI showed a temporary warning during this run. The test continued after selecting Wait, including pause and resume, then stopped playback on FoxSway Home.
 
 The initial live test waited for all YouTube page resources and timed out. It now checks that GeckoView displays the correct session and an allowed URL, and that the launch overlay has cleared. This verifies navigation and screen cleanup. It cannot tell whether the entire feed is ready.
 
-The empty-document regression, three service controls tests, launcher, account return and playback tests passed on Android 15. The live run on the 2 GB software-rendered emulator reached Spotify and Music, then the emulator display stalled during YouTube. The run was interrupted without a test result for that step. The isolated retry passed on a fresh 3 GB emulator using host graphics. Spotify used WebView, Music and YouTube used GeckoView, and all three views detached on exit without showing the recovery screen. All eight final checks passed across these two runs. Low-memory physical devices still need testing.
+An earlier 2 GB software-rendered emulator stalled when reaching YouTube. A fresh 3 GB emulator using host graphics passed the navigation rerun. Low-memory phone testing is still pending.
 
-### Earlier account tab checks
-
-The debug APKs built successfully. All 28 JVM tests and 13 targeted Android tests passed. Lint reported 0 errors and 17 warnings.
-
-On an Android 15 x86-64 emulator, both YouTube sign-in buttons opened the Google email prompt for YouTube in Firefox 162.0.2. Spotify’s login page offered **Continue with Google**, which opened the Google prompt for Spotify. Testing stopped at the empty email field. No credentials were entered. Authenticated playback and session persistence still need an account check.
-
-Firefox was installed separately for the test. WebView Shell stayed the default browser. Both launcher shortcuts and a shared Music link reached Firefox, including a cold launch after force-stopping FoxSway. Without a compatible browser, the account action was disabled and the chooser offered installation guidance.
+### Earlier package checks
 
 All 25 JVM tests passed. Android lint reported zero errors and 17 warnings. The ARM64 debug APK passed Android's signature verifier. The Gradle release outputs are unsigned. The optional site probe is absent from all six standard debug and release APKs. Physical ARM64 verification is still pending.
 
@@ -116,11 +117,11 @@ Seventeen Android tests passed across several runs on an API 35 x86-64 emulator.
 
 Both Gecko playback tests passed with local generated audio. On the Music route, playback advanced 5.1 seconds after minimizing, 10.1 seconds while the display was off, and 5.1 seconds after locking directly. Android pause and resume worked. The native audio test, three Gecko lifecycle checks and the signed uBlock Origin control test also passed. The control test blocked the simulated ad only while filtering was enabled.
 
-The first service run opened all three online destinations and detached their views. Gecko then reported a GPU timeout during activity teardown, and we stopped the stalled run. All three service tests passed separately on a fresh emulator. That emulator initially had no default network, so the rerun exercised the recovery screens. Repeat the online test on physical ARM64 hardware before release.
+A GPU timeout interrupted one run during activity teardown. The recovery screens passed on a fresh emulator. Repeat online checks on physical ARM64 hardware.
 
 ### Earlier browser checks
 
-On the API 35 managed emulator, YouTube and YouTube Music both reached their approved HTTPS destinations in GeckoView. Spotify opened in WebView. All three views detached on return to Home. The local Media3 test verified screen-off playback, pause, seek, resume, saved position and stop. The original 12 Android tests passed across separate runs. A headless graphics stall interrupted the combined run, so browser checks also ran directly through Android instrumentation.
+On the API 35 managed emulator, YouTube and YouTube Music both reached their approved HTTPS destinations in GeckoView. Both service views detached on return to Home. The local Media3 test verified screen-off playback, pause, seek, resume, saved position and stop. The original 12 Android tests passed across separate runs. A headless graphics stall interrupted the combined run, so browser checks also ran directly through Android instrumentation.
 
 With the extension installed, the standard debug build cold-started both shortcut intents on the API 35 emulator. YouTube reached `m.youtube.com` and Music displayed the signed-out homepage. Starting Music offline showed **Retry**, **Open in browser** and **Home**. After connectivity returned, tapping **Retry** loaded Music and its Search control in the same process.
 
@@ -158,7 +159,7 @@ One repeat of the homepage test during release compilation ended in a native Gec
 
 ## Build measurements
 
-The ARM64 budget is for one compressed release APK. Each APK contains one engine. Measurements use decimal MB (1 MB = 1,000,000 bytes).
+The table records the earlier package measurements before external launch support was removed. The budget is 120 MB per compressed APK. Measurements use decimal MB.
 
 | Device | Debug APK | Unsigned release APK |
 | --- | ---: | ---: |
