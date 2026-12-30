@@ -8,6 +8,8 @@ import android.os.Bundle
 import android.graphics.Color
 import androidx.activity.SystemBarStyle
 import android.widget.Toast
+import android.view.MotionEvent
+import com.example.foxsway.ui.components.PlayerDragDispatcher
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -23,6 +25,15 @@ import com.example.foxsway.ui.theme.FoxSwayTheme
 
 class MainActivity : ComponentActivity() {
     private var pending by mutableStateOf<BrowserDestination?>(null)
+    internal val playerDrags = PlayerDragDispatcher()
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean =
+        playerDrags.dispatchMove(event) || super.dispatchTouchEvent(event)
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        if (!hasFocus) playerDrags.reset()
+        super.onWindowFocusChanged(hasFocus)
+    }
 
     private fun receive(intent: Intent) {
         pending = when (intent.action) {

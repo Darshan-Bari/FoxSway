@@ -5,6 +5,7 @@ import android.app.PictureInPictureParams
 import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.os.Build
+import android.view.MotionEvent
 import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -16,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.foxsway.FoxSwayApplication
+import com.example.foxsway.MainActivity
 import com.example.foxsway.model.MusicService
 import com.example.foxsway.ui.components.ServiceSurface
 import org.mozilla.geckoview.GeckoView
@@ -102,15 +104,21 @@ internal fun GeckoScreen(
         modifier = modifier,
     ) {
         if (tab != null) key(tab, retry) {
+            val drags = (context as? MainActivity)?.playerDrags
             AndroidView(
                 factory = { ctx ->
-                    GeckoView(ctx).apply {
-                        // Keep GeckoView's original SurfaceView and its render callbacks. The
-                        // Compose launch overlay already covers the page until first paint.
-                        setSession(tab.session)
-                    }
+                    object : GeckoView(ctx) {
+                        override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+                            val handled = super.dispatchTouchEvent(event)
+                            if (handled) drags?.accepted(this, event) else drags?.release(this)
+                            return handled
+                        }
+                    }.apply { setSession(tab.session) }
                 },
-                onRelease = { it.releaseSession() },
+                onRelease = {
+                    drags?.release(it)
+                    it.releaseSession()
+                },
                 modifier = Modifier.fillMaxSize(),
             )
         }

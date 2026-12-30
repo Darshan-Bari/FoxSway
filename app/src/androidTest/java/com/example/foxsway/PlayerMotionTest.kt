@@ -16,6 +16,7 @@ import androidx.core.view.allViews
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import com.example.foxsway.model.MusicService
+import com.example.foxsway.ui.components.PlayerDragDispatcher
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
@@ -41,11 +42,13 @@ class PlayerMotionTest {
         val app = compose.activity.application as FoxSwayApplication
         assumeTrue(app.libraryStore.library.value.recent.isEmpty())
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        val window = compose.activity.window
+        val compare = InstrumentationRegistry.getArguments().getString("playerMotionCompare") == "true"
+        val activity = compose.activity
+        val window = activity.window
         val root = window.decorView
         val timer = compose.runOnUiThread {
             root.keepScreenOn = true
-            DispatchTimer(checkNotNull(window.callback)).also { window.callback = it }
+            DispatchTimer(checkNotNull(window.callback), activity.playerDrags).also { window.callback = it }
         }
         try {
             for (service in MusicService.entries) {
@@ -110,7 +113,15 @@ class PlayerMotionTest {
                     }
                     assertTrue("Start did not reach the player", playing.get())
                     SystemClock.sleep(500)
-                    repeat(2) { round ->
+                    // In comparison mode run both paths on the same page, reversing the
+                    // order for Music. Only the instrumentation callback can opt out.
+                    val modes = when {
+                        !compare -> listOf(true, true)
+                        service == MusicService.YOUTUBE -> listOf(false, true, true, false)
+                        else -> listOf(true, false, false, true)
+                    }
+                    modes.forEachIndexed { round, direct ->
+                        compose.runOnUiThread { timer.direct = direct }
                         report.set(null)
                         drag(50, 86, 50, 46)
                         drag(50, 86, 50, 46)
@@ -122,6 +133,9 @@ class PlayerMotionTest {
                         val metrics = requireNotNull(report.get())
                         compose.runOnUiThread { timer.reportTo(metrics) }
                         Log.i("FoxSwayMotion", "${service.id} $backend run=${round + 1} $metrics")
+                        val routed = metrics.getInt("directMoves")
+                        if (direct) assertTrue("Drag shortcut never active", routed > 0)
+                        else assertEquals("Comparison used drag shortcut", 0, routed)
                         assertTrue("Feed did not scroll", metrics.getInt("scroll") > 0)
                         assertTrue("Video drag stopped early", metrics.getInt("drag") > 35)
                         assertTrue("Timeline did not seek", metrics.getInt("seek") > 65)
@@ -154,17 +168,26 @@ class PlayerMotionTest {
 
     // Measure only the synchronous route from the Android window into the view hierarchy.
     // Record no coordinates. Collect samples in a fixed buffer and sort after each round.
-    private class DispatchTimer(val original: Window.Callback) : Window.Callback by original {
+    private class DispatchTimer(
+        val original: Window.Callback,
+        private val drags: PlayerDragDispatcher,
+    ) : Window.Callback by original {
+        var direct = true
+        private var routed = 0
         private val samples = LongArray(512)
         private var count = 0
 
         override fun dispatchTouchEvent(event: MotionEvent): Boolean {
             if (event.actionMasked != MotionEvent.ACTION_MOVE || count == samples.size) {
-                return original.dispatchTouchEvent(event)
+                val handled = original.dispatchTouchEvent(event)
+                if (!direct && event.actionMasked == MotionEvent.ACTION_DOWN) drags.reset()
+                return handled
             }
+            val wasDragging = drags.dragging
             val start = System.nanoTime()
             val handled = original.dispatchTouchEvent(event)
             samples[count++] = System.nanoTime() - start
+            if (wasDragging && drags.dragging) routed++
             return handled
         }
 
@@ -173,6 +196,8 @@ class PlayerMotionTest {
             samples.sort(0, count)
             fun percentile(p: Int) = samples[(count - 1) * p / 100] / 1_000
             metrics.put("moves", count)
+            metrics.put("directMoves", routed)
+            routed = 0
             metrics.put("dispatchP50us", percentile(50))
             metrics.put("dispatchP95us", percentile(95))
             count = 0
