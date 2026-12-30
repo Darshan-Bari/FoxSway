@@ -1,0 +1,12 @@
+{
+  "manifest_version": 2,
+  "name": "FoxSway video state",
+  "version": "1.0",
+  "browser_specific_settings": { "gecko": { "id": "video-state@foxsway.invalid" } },
+  "permissions": ["geckoViewAddons", "nativeMessaging", "nativeMessagingFromContent"],
+  "content_scripts": [{
+    "matches": ["https://www.youtube.com/*", "https://m.youtube.com/*", "https://youtube.com/*"],
+    "js": ["video.js"],
+    "run_at": "document_start"
+  }]
+}

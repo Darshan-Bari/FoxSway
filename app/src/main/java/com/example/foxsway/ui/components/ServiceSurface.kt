@@ -85,8 +85,8 @@ internal fun ServiceSurface(
     onRefresh: () -> Unit,
     onHome: () -> Unit,
     onAccounts: () -> Unit,
-    onPictureInPicture: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    onPictureInPicture: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current

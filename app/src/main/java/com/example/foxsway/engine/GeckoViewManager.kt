@@ -17,6 +17,8 @@ import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.MediaSession
 import org.mozilla.geckoview.StorageController
+import org.json.JSONObject
+import org.mozilla.geckoview.WebExtension
 import org.mozilla.geckoview.WebRequestError
 
 /** Process scoped. Neither the runtime nor a retained tab may hold an Activity or a View. */
@@ -60,8 +62,29 @@ class GeckoViewManager(context: Context) {
     val canEnterPictureInPicture: Boolean
         get() = active?.canEnterPictureInPicture == true
 
+    private var videoObserver: WebExtension? = null
+
+    // Only the YouTube player receives the one-bit signal. An account dialog,
+    // the Music tab and the PiP display never get a native message delegate.
+    private fun watchVideo(tab: SiteTab) {
+        if (tab.service != MusicService.YOUTUBE) return
+        val observer = videoObserver
+        if (observer != null) {
+            tab.observeVideo(observer)
+            return
+        }
+        runtime.webExtensionController.ensureBuiltIn(
+            "resource://android/assets/video-state/", "video-state@foxsway.invalid",
+        ).accept({ extension ->
+            if (extension != null) {
+                videoObserver = extension
+                tabs[MusicService.YOUTUBE]?.observeVideo(extension)
+            }
+        }, { Log.w("FoxSway", "Silent video detection unavailable", it) })
+    }
+
     fun tab(service: MusicService): SiteTab {
-        return tabs.getOrPut(service) { SiteTab(service, ::positionChanged, ::mediaChanged) }
+        return tabs.getOrPut(service) { SiteTab(service, ::positionChanged, ::mediaChanged).also(::watchVideo) }
     }
 
     fun activate(tab: SiteTab) {
@@ -163,10 +186,27 @@ class SiteTab internal constructor(
     private var pageStarted = false
     private var retained = false
 
+    private var videoPlaying by mutableStateOf(false)
+
+    internal fun observeVideo(extension: WebExtension) {
+        session.webExtensionController.setMessageDelegate(extension, object : WebExtension.MessageDelegate {
+            override fun onMessage(
+                nativeApp: String, message: Any, sender: WebExtension.MessageSender,
+            ): GeckoResult<Any>? {
+                if (sender.session === session && sender.isTopLevel && session.isOpen &&
+                    service.allowsPage(sender.url) && message is JSONObject) {
+                    videoPlaying = message.optBoolean("active")
+                }
+                return null
+            }
+        }, "foxswayVideo")
+    }
+
     // Music must continue as audio on Home. Only the YouTube video route owns PiP.
     internal val canEnterPictureInPicture: Boolean
-        get() = service == MusicService.YOUTUBE && playing && failure == null && session.isOpen
+        get() = service == MusicService.YOUTUBE && (playing || videoPlaying) && failure == null && session.isOpen
 
+    @androidx.annotation.OptIn(org.mozilla.geckoview.ExperimentalGeckoViewApi::class)
     internal fun retainPlayback(enabled: Boolean, backgrounded: Boolean = false, leaving: Boolean = false) {
         if (!session.isOpen || retained == enabled) return
         retained = enabled
@@ -223,6 +263,7 @@ class SiteTab internal constructor(
     }
 
     fun pause() {
+        videoPlaying = false
         media?.takeIf { it.isActive }?.pause()
         playing = false
     }
@@ -251,6 +292,7 @@ class SiteTab internal constructor(
 
     override fun onPageStart(session: GeckoSession, url: String) {
         // A new Gecko session can paint its initial empty document before we reach the site.
+        videoPlaying = false
         pageStarted = url.isNotBlank() && !url.startsWith("about:")
         if (pageStarted) loading = true
     }

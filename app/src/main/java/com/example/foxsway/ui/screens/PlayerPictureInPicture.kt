@@ -2,6 +2,7 @@ package com.example.foxsway.ui.screens
 
 import android.app.PictureInPictureParams
 import android.content.pm.PackageManager
+import android.graphics.Rect
 import android.os.Build
 import android.util.Log
 import android.util.Rational
@@ -9,6 +10,8 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.app.PictureInPictureModeChangedInfo
 import androidx.core.util.Consumer
@@ -20,12 +23,15 @@ import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.GeckoView
 import org.mozilla.geckoview.PictureInPictureController
 
-private fun videoPipParams(autoEnter: Boolean) = PictureInPictureParams.Builder().apply {
+private fun MainActivity.videoPipParams(autoEnter: Boolean) = PictureInPictureParams.Builder().apply {
+    val bounds = Rect()
+    if (window.decorView.getGlobalVisibleRect(bounds)) setSourceRectHint(bounds)
     setAspectRatio(Rational(16, 9))
     if (Build.VERSION.SDK_INT >= 31) setAutoEnterEnabled(autoEnter)
 }.build()
 
 /** Owns Android PiP only for the lifetime of the visible video destination. */
+@androidx.annotation.OptIn(org.mozilla.geckoview.ExperimentalGeckoViewApi::class)
 internal class PlayerPictureInPicture(
     private val activity: MainActivity,
     private val tab: SiteTab,
@@ -41,7 +47,7 @@ internal class PlayerPictureInPicture(
     private var autoEnabled = false
     private val leaveHint = Runnable {
         if (autoEnabled && tab.canEnterPictureInPicture) {
-            runCatching { activity.enterPictureInPictureMode(videoPipParams(false)) }
+            runCatching { activity.enterPictureInPictureMode(activity.videoPipParams(false)) }
         }
     }
     private var requested = false
@@ -68,7 +74,7 @@ internal class PlayerPictureInPicture(
         autoEnabled = enabled
         if (!supported || Build.VERSION.SDK_INT < 31) return
         try {
-            activity.setPictureInPictureParams(videoPipParams(enabled))
+            activity.setPictureInPictureParams(activity.videoPipParams(enabled))
         } catch (e: IllegalStateException) {
             Log.w("FoxSway", "Android declined automatic picture-in-picture", e)
         }
@@ -77,7 +83,7 @@ internal class PlayerPictureInPicture(
     fun enter() {
         if (!tab.canEnterPictureInPicture || inPip) return
         val entered = supported && runCatching {
-            activity.enterPictureInPictureMode(videoPipParams(true))
+            activity.enterPictureInPictureMode(activity.videoPipParams(true))
         }.getOrDefault(false)
         if (!entered) {
             Toast.makeText(activity, "Check picture-in-picture access for FoxSway in Android settings.", Toast.LENGTH_LONG).show()
@@ -131,6 +137,16 @@ internal class PlayerPictureInPicture(
         player = null
         // An attached projection is closed by onRelease after the display detaches.
         if (old.isOpen && old.textInput.view == null) old.close()
+    }
+
+    // Keep the source viewport stable while projecting inline video. Shrinking
+    // the watch page to the size of the PiP window can pause its player.
+    private var viewport: Constraints? = null
+    val viewportModifier = Modifier.layout { measurable, bounds ->
+        if (!inPip) viewport = bounds
+        val sourceBounds = if (inPip && !tab.fullscreen) viewport ?: bounds else bounds
+        val source = measurable.measure(sourceBounds)
+        layout(bounds.maxWidth, bounds.maxHeight) { source.place(0, 0) }
     }
 
     @Composable

@@ -104,7 +104,7 @@ internal fun GeckoScreen(
                     drags?.release(it)
                     it.releaseSession()
                 },
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().then(pip?.viewportModifier ?: Modifier),
             )
             if (inPip) pip.Video()
         }
