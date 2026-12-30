@@ -12,6 +12,7 @@ import com.example.foxsway.model.MusicService
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
+import org.mozilla.geckoview.GeckoRuntimeSettings
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.MediaSession
@@ -21,7 +22,9 @@ import org.mozilla.geckoview.WebRequestError
 /** Process scoped. Neither the runtime nor a retained tab may hold an Activity or a View. */
 @MainThread
 class GeckoViewManager(context: Context) {
-    val runtime: GeckoRuntime = GeckoRuntime.getDefault(context.applicationContext)
+    val runtime: GeckoRuntime = GeckoRuntime.getDefault(context.applicationContext).apply {
+        settings.setPreferredColorScheme(GeckoRuntimeSettings.COLOR_SCHEME_DARK)
+    }
     val blocker = UBlockManager(runtime.webExtensionController)
     private val tabs = mutableMapOf<MusicService, SiteTab>()
     private val app = context.applicationContext
@@ -115,6 +118,8 @@ class SiteTab internal constructor(
     GeckoSession.PermissionDelegate, MediaSession.Delegate {
 
     val session = GeckoSession(GeckoSessionSettings.Builder().suspendMediaWhenInactive(true).build())
+    var awaitingContent by mutableStateOf(true)
+        private set
     var loading by mutableStateOf(true)
         private set
     internal var accountRequested by mutableStateOf(false)
@@ -136,6 +141,7 @@ class SiteTab internal constructor(
     internal var position: MediaSession.PositionState? = null
         private set
     private var started = false
+    private var pageStarted = false
     private var prioritized = false
 
     internal fun prioritizePlayback(enabled: Boolean) {
@@ -164,6 +170,8 @@ class SiteTab internal constructor(
     fun start(requested: String? = null) {
         if (requested == null && started && failure == null) return
         val url = requested?.takeIf(service::allowsPage) ?: service.url
+        pageStarted = false
+        awaitingContent = loadedUrl == null || failure != null
         failure = null
         loading = true
         started = true
@@ -208,10 +216,18 @@ class SiteTab internal constructor(
     }
 
     override fun onPageStart(session: GeckoSession, url: String) {
-        loading = true
+        // A new Gecko session can paint its initial empty document before we reach the site.
+        pageStarted = url.isNotBlank() && !url.startsWith("about:")
+        if (pageStarted) loading = true
+    }
+
+    override fun onFirstContentfulPaint(session: GeckoSession) {
+        if (pageStarted && loadedUrl != null) awaitingContent = false
     }
 
     override fun onPageStop(session: GeckoSession, success: Boolean) {
+        if (!pageStarted) return
+        if (success) awaitingContent = false
         loading = false
         if (!success && failure == null) fail("The page didn’t finish loading. Try again.")
     }

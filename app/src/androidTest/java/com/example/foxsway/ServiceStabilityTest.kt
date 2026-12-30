@@ -111,7 +111,7 @@ class ServiceStabilityTest {
                     recovery() || compose.runOnUiThread {
                         if (service.usesGecko) {
                             val tab = app.gecko.tab(service)
-                            gecko()?.session === tab.session && !tab.loading && tab.loadedUrl != null
+                            gecko()?.session === tab.session && !tab.awaitingContent && tab.loadedUrl != null
                         } else page()?.let { it.progress == 100 && !it.url.isNullOrBlank() } == true
                     }
                 }

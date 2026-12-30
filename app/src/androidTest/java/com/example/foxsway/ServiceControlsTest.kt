@@ -58,6 +58,20 @@ class ServiceControlsTest {
         }
     }
 
+    @Test fun firstPaintRevealsTheSameServiceSurface() {
+        val opening = androidx.compose.runtime.mutableStateOf(true)
+        compose.setContent {
+            ServiceSurface(
+                service = MusicService.YOUTUBE_MUSIC, fullscreen = false, loading = opening.value, failure = null,
+                onRetry = {}, onRefresh = {}, onHome = {}, onAccounts = {},
+            ) { Box(Modifier.fillMaxSize()) }
+        }
+        compose.onNodeWithTag("service_launch").assertIsDisplayed()
+        compose.runOnUiThread { opening.value = false }
+        compose.onNodeWithTag("service_launch").assertDoesNotExist()
+        compose.onNodeWithTag("service_surface").assertIsDisplayed()
+    }
+
     @Test fun fullscreenHasNoMenuGestureOrOverlay() {
         compose.setContent {
             ServiceSurface(

@@ -132,6 +132,40 @@ internal fun ServiceSurface(
         .then(if (immersive) Modifier else Modifier.safeDrawingPadding()).then(controls)) {
         if (failure == null) {
             content()
+            // Match the native surface until the first page paints. Do not cover later navigation.
+            if (loading && !immersive) {
+                var delayed by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) {
+                    delay(12_000)
+                    delayed = true
+                }
+                Box(
+                    Modifier.fillMaxSize().background(AmoledBlack).testTag("service_launch")
+                        .pointerInput(Unit) {
+                            // Avoid taps on invisible page controls while keeping the parent menu gesture.
+                            awaitPointerEventScope {
+                                while (true) awaitPointerEvent().changes.forEach { it.consume() }
+                            }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(
+                        Modifier.size(88.dp), color = FoxOrange, strokeWidth = 2.dp,
+                        trackColor = SurfaceElevated,
+                    )
+                    Image(painterResource(service.logo), "Opening ${service.displayName}", Modifier.size(54.dp))
+                    if (delayed && !menu) {
+                        Row(
+                            Modifier.align(Alignment.BottomCenter).padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            TextButton(onClick = onHome) { Text("Back to FoxSway") }
+                            OutlinedButton(onClick = onRefresh) { Text("Reload") }
+                        }
+                    }
+                }
+            }
             if (hint && !immersive && !menu) {
                 Surface(
                     Modifier.align(Alignment.BottomCenter).padding(24.dp),

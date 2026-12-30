@@ -93,7 +93,7 @@ internal fun GeckoScreen(
     ServiceSurface(
         service = service,
         fullscreen = fullscreen,
-        loading = tab?.loading == true,
+        loading = tab?.awaitingContent == true,
         failure = if (tab == null) "Couldn’t start ${service.displayName}." else startupError ?: tab.failure,
         onRetry = { retry++ },
         onRefresh = { tab?.session?.reload() },
@@ -106,6 +106,7 @@ internal fun GeckoScreen(
                 factory = { ctx ->
                     GeckoView(ctx).apply {
                         setViewBackend(GeckoView.BACKEND_TEXTURE_VIEW)
+                        if (tab.awaitingContent) coverUntilFirstPaint(android.graphics.Color.BLACK)
                         setSession(tab.session)
                     }
                 },

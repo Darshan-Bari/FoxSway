@@ -1,7 +1,6 @@
 package com.example.foxsway.ui.components
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.view.View
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
@@ -46,9 +45,8 @@ internal class BrowserPane(
             if (service.isAccountPage(it)) onAccounts()
             else fail("This link opens outside ${service.displayName}.")
         }) {
-            override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
-                super.onPageStarted(view, url, favicon)
-                if (web === view) onLoading(true)
+            override fun onPageCommitVisible(view: WebView, url: String) {
+                if (web === view) onLoading(false)
             }
 
             override fun onPageFinished(view: WebView, url: String) {

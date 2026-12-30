@@ -25,6 +25,25 @@ import org.mozilla.geckoview.GeckoView
 class GeckoBrowserTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
+    @Test fun emptyDocumentDoesNotDismissTheLaunchScreen() {
+        compose.runOnUiThread {
+            val service = MusicService.YOUTUBE_MUSIC
+            val tab = com.example.foxsway.engine.SiteTab(service) {}
+            val session = tab.session
+            tab.onPageStart(session, "about:blank")
+            tab.onFirstContentfulPaint(session)
+            tab.onPageStop(session, true)
+            assertTrue(tab.awaitingContent)
+
+            tab.onPageStart(session, service.url)
+            tab.onFirstContentfulPaint(session)
+            assertTrue(tab.awaitingContent)
+            tab.onLocationChange(session, service.url, emptyList(), false)
+            tab.onFirstContentfulPaint(session)
+            assertFalse(tab.awaitingContent)
+        }
+    }
+
     @Test fun memoryPressureWaitsForTheOutgoingGeckoViewToReleaseItsDisplay() {
         assumeTrue(Build.HARDWARE in setOf("ranchu", "goldfish"))
         compose.runOnUiThread {

@@ -6,7 +6,7 @@
             android:targetPackage="com.example.foxsway"
             android:targetClass="com.example.foxsway.MainActivity" />
     </shortcut>
-    <shortcut android:shortcutId="youtube_music" android:icon="@drawable/yt_music"
+    <shortcut android:shortcutId="youtube_music" android:icon="@drawable/ic_service_music"
         android:shortcutShortLabel="@string/shortcut_music">
         <intent android:action="com.example.foxsway.MUSIC"
             android:targetPackage="com.example.foxsway"
