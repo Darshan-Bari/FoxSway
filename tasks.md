@@ -26,7 +26,9 @@ Goal — open the real YouTube and YouTube Music websites inside FoxSway with Mo
 
 - [x] Connect the Compose UI, local audio player, shortcuts and player settings.
 - [x] Add direct launch shortcuts, handle supported shared links and provide cache management.
-- [x] Verify a browser media session, fullscreen, Android Back, picture-in-picture eligibility and pause on FoxSway’s own Home screen.
+- [x] Verify a browser media session, fullscreen, Android Back and pause on FoxSway’s own Home screen.
+- [x] Reproduce an audio pause on document visibility change. Verify Android Home, direct screen lock, screen off after Home and pause and resume from Android.
+- [x] Check real Android PiP entry, changing video frames and expansion to the original player from inline, fullscreen and manual entry.
 - [x] Preserve the selected media session on Android Home and screen lock. Provide a foreground service, lock-screen controls, audio focus handling and pause on headphone disconnect.
 
 ### YouTube accounts in FoxSway
@@ -68,6 +70,8 @@ Goal — open the real YouTube and YouTube Music websites inside FoxSway with Mo
 - [x] Check Android Home, screen off, pause, resume and direct lock on the Music route with generated audio and the extension installed.
 - [x] Exercise inactive tab cleanup under memory pressure and simulate renderer crash and kill callbacks.
 - [x] Cold-start both shortcut intents and check offline recovery in a regular debug build on the emulator.
+- [ ] Resume with a live YouTube Music playback check. Test Android Home, direct lock, and media controls on permitted content. The generated-audio checks passed. The host GPU emulator stalled during the switch to the live Music test. Retry with software graphics or on a phone.
+- [ ] Verify the latest signed ARM64 playback APK before distribution. The size table below describes the earlier touch dispatch build.
 - [ ] Reproduce or rule out the native Gecko crash under sustained load on physical hardware. Capture a native backtrace if it recurs.
 
 ## 6. Release checks on a physical ARM64 phone
@@ -82,6 +86,16 @@ Goal — open the real YouTube and YouTube Music websites inside FoxSway with Mo
 - [ ] Verify the signed, shrunk release on a device before publishing. Record a short demonstration with the controlled filtering check and measured size for the project portfolio.
 
 ## Emulator results
+
+### Background audio and picture-in-picture on Android 15
+
+The Music regression page pauses its generated audio whenever the document becomes hidden. With the previous app the page paused at 723 ms after pressing Android Home. With the fix, the page's own playback clock advanced by 5,186 ms after Home, 10,285 ms with the display off and 5,056 ms after locking directly from the player. Android pause and resume worked with the display off. Choosing Home inside FoxSway stopped playback.
+
+The YouTube regression page generates a moving VP8 video and covers the inline player with an opaque button. The test checks that Android enters PiP, two different video frames appear on the device display and playback advances after returning to the same session. It passed from the regular player, fullscreen and the two-finger menu. An earlier implementation opened a blank floating window and failed the frame check.
+
+In two signed-out checks on YouTube, pressing Android Home during [a shuttle launch](https://www.youtube.com/watch?v=PZGxf9A9oUA) and [NASA's silent solar array footage](https://www.youtube.com/watch?v=1Pm4MbIwRDw) opened a floating video. Screenshots taken at different times showed different scenes in both cases. Keeping the source viewport stable fixed a pause seen when the watch page shrank with the PiP window. These were short playback checks. They do not establish continuous playback across track changes.
+
+The checks use a disposable x86-64 emulator at 720 × 1280. Both signed-out sites also loaded and detached in a separate check. Generated media isolates app behavior from service and account restrictions. Physical ARM64 and signed-in playback remain open checks.
 
 ### Touch dispatch on Android 15
 

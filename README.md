@@ -41,9 +41,10 @@ GeckoView downloads the extension from Mozilla Add-ons on request, verifies its 
 
 ## Background playback
 
-Open **YouTube Music** or **YouTube** inside FoxSway and start playback. Swipe to Android Home, switch apps or lock the screen. FoxSway keeps the current Gecko media session and provides Android media controls while the page plays. Tap the notification to return. Pause and resume work through the system media session. Seek and skip depend on what the page supports. Paused controls expire after two minutes.
+- **YouTube Music** — Start a track, then press Android Home or lock the screen. FoxSway keeps the playing page active for audio without opening a floating window. Use the lock screen or notification to pause and resume. Tap the notification to return. Seeking and skipping depend on the page. Paused controls expire after two minutes.
+- **YouTube** — While a video plays, press Android Home to request picture-in-picture (PiP). This works from the regular player and fullscreen on supported devices. You can also tap with two fingers in the regular player and choose **Picture-in-picture**. Expand the floating video to return to the same page. If the window doesn't appear, check **Settings → Apps → Special app access → Picture-in-picture → FoxSway** and allow access.
 
-Choosing **Home** in FoxSway’s two-finger menu or switching to another service pauses the old tab. Swiping FoxSway away from Recents stops the browser session. On compatible devices, leaving a playing fullscreen video requests picture-in-picture.
+Choosing **Home** in FoxSway’s two-finger menu or switching to another service pauses the old tab. Swiping FoxSway away from Recents stops the browser session.
 
 The website can still pause its own player. Availability depends on the service, account and region. See [YouTube Music’s background playback requirements](https://support.google.com/youtubemusic/answer/9266556?hl=en). FoxSway cannot grant Premium features.
 
@@ -71,6 +72,7 @@ Opening a service pauses local playback. YouTube and Music use separate pages wi
 - FoxSway uses the system picker for persistent read access to the files you choose. It does not scan the device or request broad storage access. Track names, document identifiers, the resume position, history, favorites and launch choices stay in app-private storage and are excluded from Android backup and transfer.
 - Local playback uses an [Android Media3 session service](https://developer.android.com/media/media3/session/background-playback) for the media notification and background audio. It handles audio focus and pauses when headphones disconnect. Device settings determine which controls appear on the lock screen.
 - GeckoView uses a persistent profile distinct from Firefox and Android WebView. **Clear player cache** clears its network and image caches while keeping cookies and add-on settings. Browser data can outlive tabs. The Mozilla profile is excluded from Android backup and transfer.
+- A bundled YouTube video listener helps Android enter PiP when a silent clip has no media session. Its message contains only a playback flag and is handled locally by the YouTube player. It is separate from the optional uBlock Origin installation.
 - Embedded browsing stays on the selected service’s approved HTTPS hosts. Recognized login links open the account chooser. Its sign-in window has a separate allowlist. Android permission and media capture requests are denied. It never imports passwords or cookies from other apps.
 
 ## Build
@@ -119,7 +121,7 @@ If the emulator stalls during graphics initialization, try the [Android managed-
 .\gradlew.bat "-Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect" :app:pixel2Api35DebugAndroidTest
 ```
 
-The emulator tests use a temporary silent WAV for the native player. The GeckoView tests use a local HTML page with a quiet 100 Hz test signal to exercise fullscreen, Back, Android Home and screen lock. They check that the page’s media clock advances with the screen off, responds to Android pause and resume, and stops when returning to FoxSway’s Home. The navigation tests visit both public service homepages. They require no accounts. A page that offers a working recovery screen passes the navigation test. Check the `FoxSwayQA` log entries to distinguish page loads from recovery and to see the playback measurements.
+The emulator tests use a temporary silent WAV for the native player. The GeckoView tests use a local HTML page with a quiet 100 Hz test signal and a generated VP8 clip. They verify two distinct frames on the Android display after entering PiP from the regular player, fullscreen and the two-finger menu. They also exercise Back, Android Home and screen lock. They check that the page’s media clock advances with the screen off, responds to Android pause and resume, and stops when returning to FoxSway’s Home. The navigation tests visit both public service homepages. They require no accounts. A page that offers a working recovery screen passes the navigation test. Check the `FoxSwayQA` log entries to distinguish page loads from recovery and to see the playback measurements.
 
 To test an existing disposable emulator, use `.\gradlew.bat :app:connectedDebugAndroidTest` with only that emulator connected. The Android test runner can replace and remove the debug app and its data. The picker and live homepage tests skip physical devices.
 
