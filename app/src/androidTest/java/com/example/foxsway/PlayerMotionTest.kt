@@ -3,7 +3,9 @@ package com.example.foxsway
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
+import android.view.MotionEvent
 import android.view.SurfaceView
+import android.view.Window
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -39,8 +41,12 @@ class PlayerMotionTest {
         val app = compose.activity.application as FoxSwayApplication
         assumeTrue(app.libraryStore.library.value.recent.isEmpty())
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        val root = compose.activity.window.decorView
-        compose.runOnUiThread { root.keepScreenOn = true }
+        val window = compose.activity.window
+        val root = window.decorView
+        val timer = compose.runOnUiThread {
+            root.keepScreenOn = true
+            DispatchTimer(checkNotNull(window.callback)).also { window.callback = it }
+        }
         try {
             for (service in MusicService.entries) {
                 val ready = AtomicBoolean()
@@ -114,6 +120,7 @@ class PlayerMotionTest {
                         assertTrue(device.click(x(91), y(10)))
                         compose.waitUntil(15_000) { report.get() != null }
                         val metrics = requireNotNull(report.get())
+                        compose.runOnUiThread { timer.reportTo(metrics) }
                         Log.i("FoxSwayMotion", "${service.id} $backend run=${round + 1} $metrics")
                         assertTrue("Feed did not scroll", metrics.getInt("scroll") > 0)
                         assertTrue("Video drag stopped early", metrics.getInt("drag") > 35)
@@ -138,7 +145,37 @@ class PlayerMotionTest {
             }
         } finally {
             app.libraryStore.clearRecent()
-            compose.runOnUiThread { root.keepScreenOn = false }
+            compose.runOnUiThread {
+                window.callback = timer.original
+                root.keepScreenOn = false
+            }
+        }
+    }
+
+    // Measure only the synchronous route from the Android window into the view hierarchy.
+    // Record no coordinates. Collect samples in a fixed buffer and sort after each round.
+    private class DispatchTimer(val original: Window.Callback) : Window.Callback by original {
+        private val samples = LongArray(512)
+        private var count = 0
+
+        override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+            if (event.actionMasked != MotionEvent.ACTION_MOVE || count == samples.size) {
+                return original.dispatchTouchEvent(event)
+            }
+            val start = System.nanoTime()
+            val handled = original.dispatchTouchEvent(event)
+            samples[count++] = System.nanoTime() - start
+            return handled
+        }
+
+        fun reportTo(metrics: JSONObject) {
+            check(count > 0) { "No Android motion events" }
+            samples.sort(0, count)
+            fun percentile(p: Int) = samples[(count - 1) * p / 100] / 1_000
+            metrics.put("moves", count)
+            metrics.put("dispatchP50us", percentile(50))
+            metrics.put("dispatchP95us", percentile(95))
+            count = 0
         }
     }
 
