@@ -17,6 +17,7 @@ import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import com.example.foxsway.FoxSwayApplication
 import com.example.foxsway.MainActivity
@@ -35,6 +36,19 @@ class BrowserPlaybackService : Service() {
     private var hasFocus = false
     private var interrupted = false
     private var lastNotification: Triple<String, String, Boolean>? = null
+    private var lastDurationMs: Long? = null
+    private val positions = PlaybackPositionUpdates(
+        clock = SystemClock::elapsedRealtime,
+        schedule = { task, delay -> handler.postDelayed(task, delay) },
+        cancel = { handler.removeCallbacks(it) },
+        publish = { sampleTime ->
+            val state = lastNotification
+            val current = tab
+            if (current != null && state != null) {
+                updateTransport(current, state.first, state.second, sampleTime)
+            }
+        },
+    )
 
     private val focusRequest by lazy {
         AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
@@ -93,6 +107,7 @@ class BrowserPlaybackService : Service() {
         ContextCompat.registerReceiver(this, noisy, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
             ContextCompat.RECEIVER_NOT_EXPORTED)
         engine?.onPlaybackChanged = ::sync
+        engine?.onPositionChanged = positions::changed
     }
 
     override fun onBind(intent: Intent) = null
@@ -109,6 +124,7 @@ class BrowserPlaybackService : Service() {
     }
 
     private fun sync() {
+        positions.reset()
         val current = tab ?: return stopSelf()
         val playing = current.playing
         val title = current.metadata?.title?.takeIf { it.isNotBlank() }?.take(200)
@@ -116,22 +132,8 @@ class BrowserPlaybackService : Service() {
         val artist = current.metadata?.artist?.takeIf { it.isNotBlank() }?.take(200)
             ?: current.service.displayName
         val state = Triple(title, artist, playing)
-        val position = current.position
-        val duration = position?.duration?.takeIf { it.isFinite() && it > 0 }
-        controls.setMetadata(MediaMetadata.Builder().apply {
-            putString(MediaMetadata.METADATA_KEY_TITLE, title)
-            putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
-            if (duration != null) putLong(MediaMetadata.METADATA_KEY_DURATION, (duration * 1000).toLong())
-        }.build())
-        controls.setPlaybackState(PlaybackState.Builder()
-            .setActions(actions(current))
-            .setState(
-                if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
-                position?.position?.takeIf { it.isFinite() && it >= 0 }?.let { (it * 1000).toLong() }
-                    ?: PlaybackState.PLAYBACK_POSITION_UNKNOWN,
-                if (playing) position?.playbackRate?.toFloat() ?: 1f else 0f,
-            ).build())
-        controls.isActive = true
+        updateTransport(current, title, artist, SystemClock.elapsedRealtime())
+        if (lastNotification == null) controls.isActive = true
         if (lastNotification != state) {
             startForeground(ID, notification(title, artist, playing))
             lastNotification = state
@@ -147,6 +149,31 @@ class BrowserPlaybackService : Service() {
             // Let users resume from the lock screen without retaining an idle service indefinitely.
             handler.postDelayed(expire, 120_000L)
         }
+    }
+
+    private fun updateTransport(current: SiteTab, title: String, artist: String, sampleTime: Long) {
+        val position = current.position
+        val durationMs = position?.duration?.takeIf { it.isFinite() && it > 0 }?.let { (it * 1000).toLong() }
+        val previous = lastNotification
+        // Duration can arrive separately from the track details. Avoid resending unchanged metadata.
+        if (previous?.first != title || previous.second != artist || lastDurationMs != durationMs) {
+            controls.setMetadata(MediaMetadata.Builder().apply {
+                putString(MediaMetadata.METADATA_KEY_TITLE, title)
+                putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
+                if (durationMs != null) putLong(MediaMetadata.METADATA_KEY_DURATION, durationMs)
+            }.build())
+            lastDurationMs = durationMs
+        }
+        val playing = current.playing
+        controls.setPlaybackState(PlaybackState.Builder()
+            .setActions(actions(current))
+            .setState(
+                if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
+                position?.position?.takeIf { it.isFinite() && it >= 0 }?.let { (it * 1000).toLong() }
+                    ?: PlaybackState.PLAYBACK_POSITION_UNKNOWN,
+                if (playing) position?.playbackRate?.toFloat() ?: 1f else 0f,
+                sampleTime,
+            ).build())
     }
 
     private fun pause() {
@@ -201,6 +228,8 @@ class BrowserPlaybackService : Service() {
 
     override fun onDestroy() {
         engine?.onPlaybackChanged = null
+        engine?.onPositionChanged = null
+        positions.reset()
         handler.removeCallbacksAndMessages(null)
         releaseFocus()
         unregisterReceiver(noisy)

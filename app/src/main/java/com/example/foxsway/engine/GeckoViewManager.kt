@@ -32,6 +32,11 @@ class GeckoViewManager(context: Context) {
     internal val playbackTab: SiteTab?
         get() = active?.takeIf { it.session.isOpen && it.failure == null && it.media?.isActive == true }
     internal var onPlaybackChanged: (() -> Unit)? = null
+    internal var onPositionChanged: (() -> Unit)? = null
+
+    private fun positionChanged(tab: SiteTab) {
+        if (tab === active) onPositionChanged?.invoke()
+    }
 
     private fun mediaChanged(tab: SiteTab) {
         if (active !== tab) {
@@ -55,7 +60,7 @@ class GeckoViewManager(context: Context) {
         get() = active?.let { it.fullscreen && it.playing && it.failure == null } == true
 
     fun tab(service: MusicService): SiteTab {
-        return tabs.getOrPut(service) { SiteTab(service, ::mediaChanged) }
+        return tabs.getOrPut(service) { SiteTab(service, ::positionChanged, ::mediaChanged) }
     }
 
     fun activate(tab: SiteTab) {
@@ -122,6 +127,7 @@ class GeckoViewManager(context: Context) {
 @MainThread
 class SiteTab internal constructor(
     val service: MusicService,
+    private val positionChanged: (SiteTab) -> Unit = {},
     private val mediaChanged: (SiteTab) -> Unit,
 ) :
     GeckoSession.NavigationDelegate, GeckoSession.ProgressDelegate, GeckoSession.ContentDelegate,
@@ -295,7 +301,7 @@ class SiteTab internal constructor(
 
     override fun onPositionState(session: GeckoSession, mediaSession: MediaSession, state: MediaSession.PositionState) {
         position = state
-        if (playing) mediaChanged(this)
+        positionChanged(this)
     }
 
     private fun clearMedia() {
