@@ -49,6 +49,13 @@ Goal — open the real YouTube and YouTube Music websites inside FoxSway with Mo
 - [x] Show a service icon on first load, ignore the initial empty document, and reveal the page on first contentful paint or successful load. Offer Reload and Back to FoxSway after 12 seconds. Request the site’s dark theme in GeckoView.
 - [x] Recognize sign-in links without forwarding arbitrary login parameters or closing the Music page.
 
+### Scrolling, dragging and seeking
+
+- [x] Use a dedicated GeckoView SurfaceView on both service screens and skip crossfades across the player boundary. Keep the protected account dialog separate.
+- [x] Stop the two-finger menu detector at the first sign of scrolling, pinching or a long press. Leave the page in control of the gesture.
+- [x] Send position-only changes to Android media controls at most five times per second during continuous seeking. Preserve the last sample and publish play, pause and metadata changes immediately.
+- [x] Add a repeatable opt-in emulator test for feed scrolling, vertical player dragging and horizontal seeking in both routes.
+
 ## 5. Verify and document
 
 - [x] Run JVM tests, lint and debug builds. Update managed-device tests for GeckoView, session reuse and routing.
@@ -66,6 +73,7 @@ Goal — open the real YouTube and YouTube Music websites inside FoxSway with Mo
 - [ ] Measure storage after installation, after enabling uBlock Origin and after 30 minutes of browsing. Clear the cache and confirm the add-on is still enabled.
 - [ ] Cold-start both shortcuts, switch between YouTube and Music, then force-stop and reopen FoxSway. Confirm extension settings persist and no hidden tab plays audio.
 - [ ] With media you have permission to play on each site, check Android Home, app switching, direct screen lock, track transitions and lock-screen controls. Record the phone model, Android version and whether the service permits background playback.
+- [ ] Compare live feed scrolling, vertical player gestures and seek response on an ARM64 device at its normal refresh rate. Compare the same content with uBlock Origin enabled on both builds.
 - [ ] Check seeking, fullscreen rotation, Back, picture-in-picture, headphone disconnect, audio interruptions and battery use.
 - [ ] Check in-stream ad behavior on permitted media with a comparable control. A run without an ad opportunity is inconclusive.
 - [ ] Verify the signed-in profile, subscriptions and personal library in both services. Check restart, switching accounts, offline retry and sign-out.
@@ -73,7 +81,26 @@ Goal — open the real YouTube and YouTube Music websites inside FoxSway with Mo
 
 ## Emulator results
 
-### YouTube-only build
+### Player motion on Android 15
+
+The opt-in `PlayerMotionTest` used the same 720 × 1280 x86-64 emulator and generated feed for both debug builds. Each round used 50 input steps per swipe, three feed swipes, one vertical drag and one horizontal seek. Both sites use the same player layout for this fixture. No account, network media or extension was involved in the timing test.
+
+| Player and round | Previous texture p50 / p95 | Default surface p50 / p95 |
+| --- | ---: | ---: |
+| YouTube 1 | 17 / 383 ms | 67 / 250 ms |
+| YouTube 2 | 150 / 367 ms | 133 / 333 ms |
+| Music 1 | 150 / 350 ms | 133 / 367 ms |
+| Music 2 | Input timed out | 117 / 300 ms |
+
+The original build logged a Gecko GPU process timeout and stopped responding to Android input during the final round. The updated build completed all 20 gestures. Each round registered scrolling, a drag across 51% of the viewport and a seek to 80%, with zero pointer cancellations on the player and seek bar. The two-finger menu still opened after the gestures.
+
+These are page `requestAnimationFrame` intervals. The emulator varied substantially between rounds. YouTube's 95th percentile decreased in both rounds, while the first Music round had a longer 95th percentile. The measurements cannot establish a speedup on phones, a display frame rate, or performance with the live YouTube player and uBlock Origin. See the [motion test instructions](README.md#scrolling-and-player-gestures).
+
+The updated debug build passed all 23 JVM tests. Lint reported 0 errors and 13 warnings. Seven Android checks passed across the motion, controls, playback and navigation runs. Both signed-out public homepages loaded in GeckoView and detached on Home. Fullscreen, Back, menu actions and suppression of the menu during scrolling passed.
+
+The Music playback check now waits for the activity to stop and lose focus before measuring the media clock. An earlier assertion using the Android Home key result failed even though the launcher was visible. After the test fix, the generated audio advanced 5,229 ms while minimized, 10,186 ms with the display off and 5,200 ms during direct screen lock. Pause, resume and return to the same tab passed.
+
+### Earlier YouTube-only build
 
 The ARM64 debug APK measured 116,557,933 bytes and passed Android’s signature check. All 20 JVM tests passed. Lint reported 0 errors and 13 warnings.
 
@@ -159,17 +186,17 @@ One repeat of the homepage test during release compilation ended in a native Gec
 
 ## Build measurements
 
-The table records the earlier package measurements before external launch support was removed. The budget is 120 MB per compressed APK. Measurements use decimal MB.
+The player motion build passed the ARM64 size check. Measurements use decimal MB. The budget is 120 MB per compressed release APK.
 
 | Device | Debug APK | Unsigned release APK |
 | --- | ---: | ---: |
-| ARM64 | 116.99 MB | 97.05 MB |
-| ARM 32-bit | 111.41 MB | 94.09 MB |
-| x86-64 emulator | 123.98 MB | 102.26 MB |
+| ARM64 | 116.64 MB | 96.71 MB |
+| ARM 32-bit | 111.07 MB | 93.75 MB |
+| x86-64 emulator | 123.63 MB | 101.92 MB |
 
-The FoxSway ARM64 release measured 97,049,117 bytes. The compressed APK plus 182,857,456 bytes of unpacked native libraries totals about 280 MB before Android compilation, extension and browsing data. This is an estimate for a sideloaded installation.
+The ARM64 release measured 96,712,085 bytes. The compressed APK plus 182,857,456 bytes of unpacked native libraries totals about 280 MB before Android compilation, extension and browsing data. This is an estimate for a sideloaded installation.
 
-For comparison, a test copy of the previous optimized build signed with the Android debug certificate measured 98,508,092 bytes and passed APK Signature Scheme v2 and v3 verification.
+A local copy of the optimized ARM64 build signed with the Android debug certificate measured 96,763,136 bytes. It passed APK Signature Scheme v2 and v3 verification. The standard release output remains unsigned.
 
 On the earlier x86-64 test device the debug app directory measured 320,952 KiB before profile data. A separate x86-64 debug run measured 81,604 KiB of app data after the four homepage loads and extension install, including 76,224 KiB in the Mozilla profile. This includes both browsing and extension data. The optional extension is fetched separately from Mozilla. Its filters and the site cache grow independently.
 

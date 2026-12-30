@@ -123,6 +123,20 @@ The emulator tests use a temporary silent WAV for the native player. The GeckoVi
 
 To test an existing disposable emulator, use `.\gradlew.bat :app:connectedDebugAndroidTest` with only that emulator connected. The Android test runner can replace and remove the debug app and its data. The picker and live homepage tests skip physical devices.
 
+### Scrolling and player gestures
+
+On a disposable emulator with an empty FoxSway history, run the motion check separately from builds and other tests.
+
+```powershell
+.\gradlew.bat "-Pandroid.testInstrumentationRunnerArguments.playerMotion=true" "-Pandroid.testInstrumentationRunnerArguments.class=com.example.foxsway.PlayerMotionTest" :app:pixel2Api35DebugAndroidTest
+```
+
+`PlayerMotionTest` opens each player with a local scrolling feed, a moving canvas video and a simulated seek bar. Each round sends three swipes, a vertical player drag and a horizontal seek through Android. It checks that the page received the gestures, the video was playing and the app menu stayed closed. The test runs two rounds per player. The fixture never modifies a live site.
+
+Look for `FoxSwayMotion` in the test logs. `p50ms` and `p95ms` measure the median and 95th percentile of page animation frame intervals during the gestures. Lower values mean fewer delays for page animation. These are sensitive to emulator load and exclude independent compositor frames. Verify perceived smoothness on a phone using the same feed and video, resolution, refresh rate, battery mode and extension settings across builds.
+
+### Extension checks
+
 To opt into the signed add-on integration test, run this on the managed emulator with network access.
 
 ```powershell
