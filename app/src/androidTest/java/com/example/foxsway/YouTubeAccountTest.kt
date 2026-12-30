@@ -66,6 +66,10 @@ class YouTubeAccountTest {
             assertTrue(app.libraryStore.library.value.recent.contains(YOUTUBE_MUSIC.id))
             compose.openServiceControls()
             compose.onNodeWithText("Home").performClick()
+            // closeInactive intentionally keeps an attached GeckoView alive. Wait until
+            // the player has released this generated document before cleaning it up.
+            compose.waitForIdle()
+            compose.waitUntil(10_000) { compose.runOnUiThread { tab.session.textInput.view == null } }
         } finally {
             compose.runOnUiThread {
                 tab.session.navigationDelegate = tab

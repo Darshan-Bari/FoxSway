@@ -135,6 +135,10 @@ On a disposable emulator with an empty FoxSway history, run the motion check sep
 
 Look for `FoxSwayMotion` in the test logs. `p50ms` and `p95ms` measure the median and 95th percentile of page animation frame intervals during the gestures. Lower values mean fewer delays for page animation. These are sensitive to emulator load and exclude independent compositor frames. Verify perceived smoothness on a phone using the same feed and video, resolution, refresh rate, battery mode and extension settings across builds.
 
+To compare Android touch handling within one app process, add `"-Pandroid.testInstrumentationRunnerArguments.playerMotionCompare=true"` to the command above. Each player runs four rounds on the same generated page. YouTube uses the normal path, the direct path twice, then the normal path. Music reverses that order. The test disables direct routing in control rounds by clearing the target after each touch begins.
+
+`dispatchP50us` and `dispatchP95us` time the Android window’s synchronous processing of move events, in microseconds. They exclude input queueing and display latency. `directMoves` counts moves routed to the active GeckoView after it accepts a single-finger drag. Initial taps, adding a finger, lifting and cancellation still go through Android and Compose. The timing code runs only in instrumentation tests.
+
 ### Extension checks
 
 To opt into the signed add-on integration test, run this on the managed emulator with network access.

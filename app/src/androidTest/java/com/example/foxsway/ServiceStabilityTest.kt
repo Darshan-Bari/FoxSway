@@ -49,6 +49,8 @@ class ServiceStabilityTest {
         fun recovery() = compose.onAllNodesWithText("Retry").fetchSemanticsNodes().isNotEmpty()
 
         try {
+            // This check needs real site loads even if a previous test used local HTML.
+            compose.runOnUiThread { app.gecko.closeInactive() }
             for (service in MusicService.entries) {
                 compose.onNodeWithText(service.displayName).performScrollTo().performClick()
                 // A cold emulator can spend over 30 seconds loading a site's scripts.

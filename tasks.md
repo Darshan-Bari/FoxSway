@@ -55,6 +55,8 @@ Goal — open the real YouTube and YouTube Music websites inside FoxSway with Mo
 - [x] Stop the two-finger menu detector at the first sign of scrolling, pinching or a long press. Leave the page in control of the gesture.
 - [x] Send position-only changes to Android media controls at most five times per second during continuous seeking. Preserve the last sample and publish play, pause and metadata changes immediately.
 - [x] Add a repeatable opt-in emulator test for feed scrolling, vertical player dragging and horizontal seeking in both routes.
+- [x] Route established single-finger drags directly to the full-screen GeckoView. Preserve Android motion history and the original event coordinates. Reset on release, cancellation, additional fingers, focus loss and player removal.
+- [x] Compare both touch paths on the same generated pages and record move dispatch times separately from page animation.
 
 ## 5. Verify and document
 
@@ -81,7 +83,24 @@ Goal — open the real YouTube and YouTube Music websites inside FoxSway with Mo
 
 ## Emulator results
 
-### Player motion on Android 15
+### Touch dispatch on Android 15
+
+The debug comparison used the same process, a 720 × 1280 x86-64 emulator and a generated feed with moving video. Each path had two rounds per player, with 245 move events per round. The control used normal Compose dispatch. The optimized path sent 235 moves per round directly to the active GeckoView after the drag threshold. The test reversed the order for Music. Values below are the average of the two per-round percentiles, rounded to hundredths of a millisecond.
+
+| Player | Normal median | Direct median | Normal p95 | Direct p95 |
+| --- | ---: | ---: | ---: | ---: |
+| YouTube | 2.16 ms | 1.52 ms | 7.27 ms | 6.43 ms |
+| YouTube Music | 1.88 ms | 1.54 ms | 7.50 ms | 6.44 ms |
+
+All 40 gestures completed, including 24 feed swipes, eight player drags and eight seeks. Each round recorded a player drag across 51% of the viewport, a seek to 80% and zero canceled player or seek gestures. The page animation median and p95 were 17 ms in every round. Emulator load varies considerably between sessions. Compare paths in the same run using the [motion test instructions](README.md#scrolling-and-player-gestures).
+
+These results cover 1,960 synchronous Android move dispatches. Live network playback, time from touch to a visible frame, physical refresh rates and filtering overhead still need phone testing.
+
+All 23 JVM tests and nine targeted Android tests passed across the final runs. Lint reported zero errors and 13 warnings. The Android checks covered touch coordinates and event history, cancellation, extra fingers, menu controls, fullscreen, Back, account navigation, player gestures and both signed-out homepages. The first combined homepage check timed out on Music. After isolating the generated sign-in page and closing inactive test sessions, both live pages loaded and detached in the same test order.
+
+On the Music route, generated audio advanced 5,025 ms after minimizing, 10,117 ms with the screen off and 5,207 ms under direct lock. Pause and resume worked.
+
+### Earlier player motion on Android 15
 
 The opt-in `PlayerMotionTest` used the same 720 × 1280 x86-64 emulator and generated feed for both debug builds. Each round used 50 input steps per swipe, three feed swipes, one vertical drag and one horizontal seek. Both sites use the same player layout for this fixture. No account, network media or extension was involved in the timing test.
 
@@ -186,7 +205,7 @@ One repeat of the homepage test during release compilation ended in a native Gec
 
 ## Build measurements
 
-The player motion build passed the ARM64 size check. Measurements use decimal MB. The budget is 120 MB per compressed release APK.
+The direct touch dispatch build passed the ARM64 size check. Measurements use decimal MB. The budget is 120 MB per compressed release APK.
 
 | Device | Debug APK | Unsigned release APK |
 | --- | ---: | ---: |
@@ -194,7 +213,7 @@ The player motion build passed the ARM64 size check. Measurements use decimal MB
 | ARM 32-bit | 111.07 MB | 93.75 MB |
 | x86-64 emulator | 123.63 MB | 101.92 MB |
 
-The ARM64 release measured 96,712,085 bytes. The compressed APK plus 182,857,456 bytes of unpacked native libraries totals about 280 MB before Android compilation, extension and browsing data. This is an estimate for a sideloaded installation.
+The ARM64 release measured 96,712,485 bytes. The compressed APK plus 182,857,456 bytes of unpacked native libraries totals about 280 MB before Android compilation, extension and browsing data. This is an estimate for a sideloaded installation.
 
 A local copy of the optimized ARM64 build signed with the Android debug certificate measured 96,763,136 bytes. It passed APK Signature Scheme v2 and v3 verification. The standard release output remains unsigned.
 
