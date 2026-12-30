@@ -19,7 +19,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.*
@@ -46,18 +45,31 @@ import kotlinx.coroutines.delay
 private fun Modifier.twoFingerTap(open: () -> Unit) = pointerInput(Unit) {
     awaitEachGesture {
         val first = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-        val starts = mutableMapOf<PointerId, Offset>(first.id to first.position)
-        var valid = true
+        val slop = viewConfiguration.touchSlop
+        var second: PointerInputChange? = null
+        // Once a drag starts, awaitEachGesture waits for release without tracking the path.
         do {
-            val event = awaitPointerEvent(PointerEventPass.Initial)
-            for (change in event.changes) {
-                val origin = starts.getOrPut(change.id) { change.position }
-                if ((change.position - origin).getDistance() > viewConfiguration.touchSlop ||
-                    change.uptimeMillis - first.uptimeMillis > 300 || starts.size > 2
-                ) valid = false
+            val changes = awaitPointerEvent(PointerEventPass.Initial).changes
+            var pressed = false
+            for (index in changes.indices) {
+                val change = changes[index]
+                if (change.uptimeMillis - first.uptimeMillis > 300) return@awaitEachGesture
+                val start = when {
+                    change.id == first.id -> first
+                    second == null -> {
+                        second = change
+                        change
+                    }
+                    change.id == second.id && change.previousPressed -> second
+                    else -> return@awaitEachGesture
+                }
+                if ((change.position - start.position).getDistanceSquared() > slop * slop) {
+                    return@awaitEachGesture
+                }
+                pressed = pressed || change.pressed
             }
-        } while (event.changes.any { it.pressed })
-        if (valid && starts.size == 2) open()
+        } while (pressed)
+        if (second != null) open()
     }
 }
 

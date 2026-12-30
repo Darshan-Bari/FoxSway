@@ -43,6 +43,17 @@ class ServiceControlsTest {
         }
         compose.onNodeWithTag("service_surface").performTouchInput {
             click(center)
+            // A second contact midway through a scroll must not re-arm the tap detector.
+            down(0, center)
+            moveTo(0, center - Offset(0f, 120f))
+            down(1, center + Offset(48f, 0f))
+            up(1)
+            up(0)
+            down(0, center)
+            down(1, center + Offset(48f, 0f))
+            advanceEventTime(400)
+            up(0)
+            up(1)
             down(0, center - Offset(48f, 0f))
             down(1, center + Offset(48f, 0f))
             moveTo(1, center + Offset(148f, 0f))

@@ -1,5 +1,9 @@
 package com.example.foxsway.ui.navigation
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -152,7 +156,20 @@ fun FoxSwayNavHost(
             }
         },
     ) { insets ->
-        NavHost(navController = nav, startDestination = Routes.HOME, modifier = Modifier.fillMaxSize()) {
+        // A SurfaceView is composited separately. Don't crossfade either side of its transition.
+        NavHost(
+            navController = nav,
+            startDestination = Routes.HOME,
+            modifier = Modifier.fillMaxSize(),
+            enterTransition = {
+                if (initialState.destination.route == Routes.BROWSER || targetState.destination.route == Routes.BROWSER)
+                    EnterTransition.None else fadeIn()
+            },
+            exitTransition = {
+                if (initialState.destination.route == Routes.BROWSER || targetState.destination.route == Routes.BROWSER)
+                    ExitTransition.None else fadeOut()
+            },
+        ) {
             composable(Routes.HOME) {
                 val library by player.store.library.collectAsState()
                 HomeScreen(

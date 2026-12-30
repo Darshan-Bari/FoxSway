@@ -105,8 +105,8 @@ internal fun GeckoScreen(
             AndroidView(
                 factory = { ctx ->
                     GeckoView(ctx).apply {
-                        setViewBackend(GeckoView.BACKEND_TEXTURE_VIEW)
-                        if (tab.awaitingContent) coverUntilFirstPaint(android.graphics.Color.BLACK)
+                        // Keep GeckoView's original SurfaceView and its render callbacks. The
+                        // Compose launch overlay already covers the page until first paint.
                         setSession(tab.session)
                     }
                 },
