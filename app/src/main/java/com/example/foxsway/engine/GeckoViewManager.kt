@@ -29,6 +29,7 @@ class GeckoViewManager(context: Context) {
     private val tabs = mutableMapOf<MusicService, SiteTab>()
     private val app = context.applicationContext
     private var active: SiteTab? = null
+    private var backgrounded = false
     internal val playbackTab: SiteTab?
         get() = active?.takeIf { it.session.isOpen && it.failure == null && it.media?.isActive == true }
     internal var onPlaybackChanged: (() -> Unit)? = null
@@ -43,7 +44,7 @@ class GeckoViewManager(context: Context) {
             if (tab.playing) tab.pause()
             return
         }
-        tab.prioritizePlayback(tab.playing)
+        tab.retainPlayback(tab.playing, backgrounded)
         val listener = onPlaybackChanged
         if (listener != null) {
             listener()
@@ -57,7 +58,7 @@ class GeckoViewManager(context: Context) {
         }
     }
     val canEnterPictureInPicture: Boolean
-        get() = active?.let { it.fullscreen && it.playing && it.failure == null } == true
+        get() = active?.canEnterPictureInPicture == true
 
     fun tab(service: MusicService): SiteTab {
         return tabs.getOrPut(service) { SiteTab(service, ::positionChanged, ::mediaChanged) }
@@ -68,6 +69,7 @@ class GeckoViewManager(context: Context) {
         tabs[tab.service] = tab
         tab.open(runtime)
         active = tab
+        backgrounded = false
         // Gecko may hide the compositor before the activity's onStop callback.
         tab.session.settings.setSuspendMediaWhenInactive(false)
         tab.session.setActive(true)
@@ -77,6 +79,7 @@ class GeckoViewManager(context: Context) {
     /** GeckoView already deactivates its compositor when Android destroys the surface. */
     fun background(tab: SiteTab) {
         if (active !== tab) return
+        backgrounded = true
         // A second setActive(false) would flush page state and post another memory-pressure
         // event. Preserve the selected player and let GeckoView handle surface visibility.
         if (playbackTab !== tab) deactivate(tab)
@@ -90,7 +93,7 @@ class GeckoViewManager(context: Context) {
         onPlaybackChanged?.invoke()
         if (tab.session.isOpen) {
             tab.session.settings.setSuspendMediaWhenInactive(true)
-            tab.prioritizePlayback(false)
+            tab.retainPlayback(false, leaving = true)
             tab.pause()
             if (tab.fullscreen) tab.session.exitFullScreen()
             runtime.webExtensionController.setTabActive(tab.session, false)
@@ -158,12 +161,27 @@ class SiteTab internal constructor(
         private set
     private var started = false
     private var pageStarted = false
-    private var prioritized = false
+    private var retained = false
 
-    internal fun prioritizePlayback(enabled: Boolean) {
-        if (!session.isOpen || prioritized == enabled) return
+    // Music must continue as audio on Home. Only the YouTube video route owns PiP.
+    internal val canEnterPictureInPicture: Boolean
+        get() = service == MusicService.YOUTUBE && playing && failure == null && session.isOpen
+
+    internal fun retainPlayback(enabled: Boolean, backgrounded: Boolean = false, leaving: Boolean = false) {
+        if (!session.isOpen || retained == enabled) return
+        retained = enabled
+        // Android can destroy the display before onStop. Keep only the playing source
+        // active across that detach. Disabling Gecko's media suspension alone leaves
+        // the document hidden, which can cause a visibility-driven player to pause.
+        val deferred = session.sessionPictureInPicture.setKeepActive(enabled)
+        if (enabled) {
+            // Resume from a paused lock-screen session with no surface attached.
+            session.setActive(true)
+        } else if (!leaving && (deferred || backgrounded)) {
+            // Also handle a second remote pause after a resume with no display.
+            session.setActive(false)
+        }
         session.setPriorityHint(if (enabled) GeckoSession.PRIORITY_HIGH else GeckoSession.PRIORITY_DEFAULT)
-        prioritized = enabled
     }
 
     init {
@@ -177,7 +195,7 @@ class SiteTab internal constructor(
     internal fun open(runtime: GeckoRuntime) {
         if (!session.isOpen) {
             session.open(runtime)
-            prioritized = false
+            retained = false
             canGoBack = false
             started = false
         }
