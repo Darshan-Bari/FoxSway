@@ -29,6 +29,13 @@ Goal — open the real YouTube and YouTube Music websites inside FoxSway with Mo
 - [x] Verify a browser media session, fullscreen, Android Back, picture-in-picture eligibility and pause on FoxSway’s own Home screen.
 - [x] Preserve the selected media session on Android Home and screen lock. Provide a foreground service, lock-screen controls, audio focus handling and pause on headphone disconnect.
 
+### YouTube accounts in FoxSway
+
+- [x] Use a temporary screenshot-protected window for the two YouTube sites’ own login pages. Show the current host, restrict navigation and share the player’s persistent GeckoView profile. Keep OAuth authorization outside the player.
+- [x] Keep the existing player on cancel. Offer separate browser tabs as a fallback and keep Spotify independent. Add a confirmed cookie removal action in Settings.
+- [x] Check both empty Google prompts with the signed extension enabled and no Firefox installation.
+- [ ] Complete a manual test account login if Google permits it, including any additional verification. Confirm the account on both websites after switching, restarting, background playback and cookie removal. Check a real ad opportunity separately.
+
 ### Google sign-in and browser sessions
 
 - [x] Add an Accounts chooser to Home, service menus and embedded browsers. Launch fixed provider sign-in pages in a browser-owned Android Custom Tab.
@@ -67,7 +74,15 @@ Goal — open the real YouTube and YouTube Music websites inside FoxSway with Mo
 
 ## Emulator results
 
-### Fullscreen interface and playback
+### In-app account checks
+
+On a fresh Android 15 emulator with no Firefox install, signed uBlock Origin 1.78.2 was enabled in FoxSway. YouTube and Music both reached accounts.google.com and displayed the empty email prompt. The first check could see only the hostname. Enabling Gecko’s accessibility tree in the opt-in test allowed the test runner to verify the public form labels. No credentials were entered. The test confirmed cancellation and browser fallback without changing player preferences or recents. An identifier prompt does not prove Google will accept a particular account.
+
+The debug build and all 33 JVM tests passed. Lint reported 0 errors and 16 warnings. The ARM64 debug APK measured 116,987,135 bytes. To repeat the live check, use an empty English-language emulator and run `YouTubeAccountTest` with instrumentation argument `-e liveAccounts true`.
+
+Seven account instrumentation tests passed together. The playback test originally tapped before the Compose test clock removed the launch overlay. After adding an explicit UI readiness check, the original generated-audio fixture passed separately on that same profile. It advanced by 5,253 ms while minimized, 10,105 ms while the screen was off and 5,210 ms after direct lock. Pause, resume and returning Home worked. Settings confirmed cookie removal and the extension remained enabled. An authenticated song and in-stream ads were not tested.
+
+### Earlier fullscreen interface and playback
 
 The updated ARM64 debug APK measured 116,987,135 bytes and passed Android’s APK signature verification. The debug builds and all 30 JVM tests passed. Lint reported 0 errors and 16 warnings. These measurements are for the debug build. The release numbers below are from the earlier package migration.
 

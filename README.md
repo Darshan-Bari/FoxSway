@@ -28,15 +28,22 @@ GeckoView downloads the extension from Mozilla Add-ons on request, verifies its 
 
 ## Use your accounts
 
-1. Tap **Accounts** on Home, **⋮ → Sign in with Google** on a service card or **Accounts** in the two-finger menu. Recognized sign-in links also offer this chooser. Select **YouTube**, **Music** or **Spotify**.
-2. Choose a trusted installed browser with Custom Tabs, such as Chrome. Leave **Always open** unchecked for a single visit, or check it to remember the account tab for future visits. Tap **Sign in** and check the address before entering credentials. With **Always open** checked, FoxSway saves the choice when the tab opens, even if you cancel sign-in.
-3. Complete the Google prompt for YouTube or YouTube Music. YouTube and Music can reuse a Google session when both open in the same browser. For Spotify, choose [**Continue with Google**](https://support.spotify.com/us/article/google-login-help/) on Spotify’s own login page. Use the email linked to your Spotify account.
+### YouTube and YouTube Music in FoxSway
 
-Cards marked **Account tab**, favorites and recents reopen in the selected browser. YouTube shortcuts and supported shared links follow the same choice. If you remove the browser, choose another one in **Accounts**. To undo the choice, open **Accounts** and restore the service defaults. To sign out or change accounts, use the website’s profile menu.
+[Preview the Accounts chooser](images/foxsway-accounts.png)
 
-[Google restricts sign-in in embedded browsers](https://developers.google.com/identity/protocols/oauth2/policies). FoxSway uses [Android Custom Tabs](https://developer.android.com/develop/ui/views/layout/webapps/in-app-browsing-embedded-web) for account browsing. It only saves a browser package name when you opt in. FoxSway cannot confirm whether you finished signing in. Passwords, tokens and cookies stay with the browser and the service.
+1. Enable **uBlock Origin** on Home if you want filtering. Tap **Accounts** and choose **YouTube** or **Music**. You can also start from the service menu or the site’s own sign-in link.
+2. Select **In FoxSway** and tap **Sign in**. FoxSway opens the site's fixed sign-in address in a temporary window with the same GeckoView profile as the player. Check for **accounts.google.com** in the header before entering any Google credentials. The **×** closes the window without changing your launch preferences.
+3. When the site returns to YouTube, FoxSway opens the chosen player and sets both YouTube sites to open in FoxSway. Check the website’s profile menu to confirm your account. A redirect alone cannot establish that you signed in. If you previously saved a different browser, selecting **In FoxSway** and returning replaces that choice for both sites.
+4. To remove the local session, go to **Settings → Player storage → Clear YouTube sign-in** and confirm. This deletes cookies in the built-in GeckoView profile. Spotify, separate browser tabs and uBlock Origin settings stay separate. Clearing the browser cache alone keeps cookies.
 
-**Playback and filters in account tabs** depend on the website and your chosen browser. Install uBlock Origin separately in Firefox if you want to use it there. Choose **⋮ → Browse in FoxSway** for a one-time visit with FoxSway’s own browser controls and filters. Browser sign-in does not carry into that embedded view.
+[Google may reject sign-in in an embedded browser](https://support.google.com/accounts/answer/7675428?hl=en). This option uses the YouTube website's own sign-in pages. FoxSway does not request Google OAuth access in GeckoView, collect credentials or import cookies from another browser. The login window restricts top-level pages to approved YouTube and Google paths, displays the current hostname and blocks screenshots. The site and GeckoView manage the account session. Ad filtering and background playback remain subject to site behavior.
+
+### Browser fallback and Spotify
+
+Choose **Browser options** during sign-in or **Browser tab** in Accounts to use a trusted installed browser with [Android Custom Tabs](https://developer.android.com/develop/ui/views/layout/webapps/in-app-browsing-embedded-web). For Spotify, choose [**Continue with Google**](https://support.spotify.com/us/article/google-login-help/) on Spotify’s login page. Spotify uses the browser option only.
+
+Leave **Always open** unchecked for a single visit. Checking it saves the browser when the tab opens, even if you cancel. Cards marked **Account tab**, favorites, recents, shortcuts and supported shared links follow the saved choice. Restore defaults in Accounts to undo it. Browser sign-in stays in that browser, which controls playback and filtering there. FoxSway’s own uBlock Origin cannot filter a separate browser tab.
 
 ## Background playback
 
@@ -80,7 +87,7 @@ The embedded view is limited to the selected service’s HTTPS pages. A restrict
 - FoxSway uses the system picker for persistent read access to the files you choose. It does not scan the device or request broad storage access. Track names, document identifiers, the resume position, history, favorites and launch choices stay in app-private storage and are excluded from Android backup and transfer.
 - Local playback uses an [Android Media3 session service](https://developer.android.com/media/media3/session/background-playback) for the media notification and background audio. It handles audio focus and pauses when headphones disconnect. Device settings determine which controls appear on the lock screen.
 - GeckoView uses a persistent profile distinct from Firefox and Android WebView. **Clear browser cache** clears its network and image caches while keeping cookies and add-on settings. Browser data can outlive tabs. The Mozilla profile is excluded from Android backup and transfer.
-- Embedded browsing stays on the selected service’s approved HTTPS hosts. FoxSway rejects known login routes there. Android permission and media capture requests are denied. It never imports passwords or cookies from other apps.
+- Embedded browsing stays on the selected service’s approved HTTPS hosts. Recognized login links open the account chooser. Its sign-in window has a separate allowlist. Android permission and media capture requests are denied. It never imports passwords or cookies from other apps.
 
 ### Spotify WebView only
 
