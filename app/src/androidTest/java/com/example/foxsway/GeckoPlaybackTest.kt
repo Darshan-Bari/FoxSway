@@ -3,24 +3,27 @@ package com.example.foxsway
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
 import android.media.session.MediaController
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Build
 import android.os.SystemClock
-import java.util.concurrent.atomic.AtomicLong
 import android.util.Log
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.core.view.allViews
 import androidx.lifecycle.Lifecycle
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import com.example.foxsway.model.MusicService
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -29,19 +32,37 @@ import org.junit.Test
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoSession
+import org.mozilla.geckoview.GeckoView
 
 class GeckoPlaybackTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     // Use the real Gecko compositor, fullscreen API and media callbacks, without external media.
     // Gecko can ignore silent streams. Use a quiet 100 Hz PCM test signal on the emulator.
-    private val fixture = """
+    private fun fixture(service: MusicService, inline: Boolean) = """
         <!doctype html>
         <meta name="viewport" content="width=device-width,initial-scale=1">
         <audio id="player" loop></audio>
-        <button style="position:fixed;inset:0" onclick="document.title='tapped'; player.play(); document.documentElement.requestFullscreen()">Play</button>
+        <video id="clip" muted playsinline></video>
+        <button style="position:fixed;inset:0" onclick="startPlayback()">Play</button>
         <script>
-          const samples = 60 * 8000;
+          const video = ${service == MusicService.YOUTUBE};
+          function startPlayback() {
+            document.title = 'tapped';
+            player.play();
+            if (video) {
+              clip.play();
+              if (!${inline}) clip.requestFullscreen();
+            }
+          }
+          // Model a web player that pauses when its document is hidden.
+          document.addEventListener('visibilitychange', () => {
+            if (document.hidden && !player.paused) {
+              document.title = 'hidden-pause';
+              player.pause();
+            }
+          });
+          const samples = 120 * 8000;
           const wav = new Uint8Array(44 + samples);
           for (let i = 0; i < samples; i++) {
             wav[44 + i] = 128 + Math.round(3 * Math.sin(i * 2 * Math.PI / 80));
@@ -52,7 +73,6 @@ class GeckoPlaybackTest {
           ascii(0, 'RIFF'); int(4, 36 + samples); ascii(8, 'WAVEfmt ');
           int(16, 16); int(20, 65537); int(24, 8000); int(28, 8000);
           int(32, 1 + (8 << 16)); ascii(36, 'data'); int(40, samples);
-          player.oncanplay = () => { if (player.paused) document.title = 'ready'; };
           player.ontimeupdate = () => document.title = 'position-' + Math.floor(player.currentTime * 1000);
           if ('mediaSession' in navigator) {
             navigator.mediaSession.metadata = new MediaMetadata({title: 'FoxSway playback test'});
@@ -60,6 +80,32 @@ class GeckoPlaybackTest {
             player.onpause = () => navigator.mediaSession.playbackState = 'paused';
           }
           player.src = URL.createObjectURL(new Blob([wav], {type:'audio/wav'}));
+          if (!video) {
+            player.oncanplay = () => { if (player.paused) document.title = 'ready'; };
+          } else {
+            // The opaque button covers the inline clip. Only a working video surface
+            // can show both colors in the PiP window, even when the audio advances.
+            const canvas = document.createElement("canvas");
+            canvas.width = 320; canvas.height = 180;
+            const ctx = canvas.getContext("2d");
+            function draw(t) {
+              ctx.fillStyle = t % 900 < 450 ? "rgb(12,200,92)" : "rgb(12,200,164)";
+              ctx.fillRect(0, 0, 320, 180);
+              ctx.fillStyle = "white"; ctx.fillRect((t / 8) % 320, 0, 10, 40);
+              if (recorder.state === "recording") requestAnimationFrame(draw);
+            }
+            requestAnimationFrame(draw);
+            const stream = canvas.captureStream(12);
+            const recorder = new MediaRecorder(stream, {mimeType: "video/webm;codecs=vp8"});
+            recorder.ondataavailable = event => {
+              stream.getTracks().forEach(track => track.stop());
+              clip.loop = true;
+              clip.oncanplay = () => { if (clip.paused) document.title = 'ready'; };
+              clip.src = URL.createObjectURL(event.data);
+            };
+            recorder.start();
+            setTimeout(() => recorder.stop(), 1800);
+          }
         </script>
     """.trimIndent()
 
@@ -68,7 +114,12 @@ class GeckoPlaybackTest {
     @Test fun musicAdvancesWhileMinimizedAndRespondsToLockScreenControls() =
         exercise(MusicService.YOUTUBE_MUSIC)
 
-    private fun exercise(service: MusicService) {
+    @Test fun homeShowsInlineVideoAndExpandsToTheOriginalPage() {
+        assumeTrue(compose.activity.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE))
+        exercise(MusicService.YOUTUBE, inline = true)
+    }
+
+    private fun exercise(service: MusicService, inline: Boolean = false) {
         assumeTrue(Build.HARDWARE in setOf("ranchu", "goldfish"))
         val app = compose.activity.application as FoxSwayApplication
         assumeTrue(app.libraryStore.library.value.recent.isEmpty())
@@ -89,10 +140,8 @@ class GeckoPlaybackTest {
                         if (!request.isDirectNavigation || request.uri != service.url) {
                             return tab.onLoadRequest(session, request)
                         }
-                        val page = if (service == MusicService.YOUTUBE_MUSIC) {
-                            fixture.replace("document.documentElement.requestFullscreen()", "")
-                        } else fixture
-                        session.load(GeckoSession.Loader().data(page, "text/html")
+                        val page = fixture(service, inline)
+                        session.load(GeckoSession.Loader().data(page.toByteArray(), "text/html")
                             .flags(GeckoSession.LOAD_FLAGS_BYPASS_LOAD_URI_DELEGATE))
                         return GeckoResult.deny()
                     }
@@ -120,6 +169,7 @@ class GeckoPlaybackTest {
                     }
                     override fun onTitleChange(session: GeckoSession, title: String?) {
                         if (title == "tapped") tapped.set(true)
+                        if (title == "hidden-pause") Log.i("FoxSwayQA", "Page paused on visibility change")
                         title?.removePrefix("position-")?.toLongOrNull()?.let(position::set)
                     }
                 }
@@ -152,20 +202,29 @@ class GeckoPlaybackTest {
             }
             assertTrue("Play tap never reached the page", tapped.get() || position.get() > 0)
             compose.waitUntil(45_000) { tab.playing }
-            if (service == MusicService.YOUTUBE) {
+            if (inline) {
+                assertFalse(tab.fullscreen)
+                compose.waitUntil(30_000) { position.get() > 0 }
+                verifyVideoPip(tab.session, device, position, "inline")
+                verifyVideoPip(tab.session, device, position, "manual")
+            } else if (service == MusicService.YOUTUBE) {
                 compose.waitUntil(30_000) { tab.fullscreen }
                 assertTrue(compose.runOnUiThread { app.gecko.canEnterPictureInPicture })
+                if (compose.activity.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
+                    verifyVideoPip(tab.session, device, position, "fullscreen")
+                }
                 compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
                 compose.waitUntil(15_000) { !tab.fullscreen }
             } else {
                 compose.waitUntil(30_000) { position.get() > 0 }
+                assertFalse(compose.runOnUiThread { app.gecko.canEnterPictureInPicture })
                 verifyBackground(app, device, position)
             }
-            assertFalse(compose.runOnUiThread { app.gecko.canEnterPictureInPicture })
             assertTrue(tab.playing)
             compose.openServiceControls()
             compose.onNodeWithText("Home").performClick()
             compose.waitUntil(15_000) { !tab.playing }
+            assertFalse(compose.runOnUiThread { app.gecko.canEnterPictureInPicture })
             compose.waitUntil(15_000) { browserController(app) == null }
             Log.i("FoxSwayQA", "Gecko ${service.id} playback and pause on in-app Home passed")
         } finally {
@@ -179,6 +238,64 @@ class GeckoPlaybackTest {
                 app.libraryStore.clearRecent()
             }
         }
+    }
+
+    private fun verifyVideoPip(source: GeckoSession, device: UiDevice, position: AtomicLong, mode: String) {
+        val activity = compose.activity
+        val root = activity.window.decorView
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        compose.waitForIdle()
+        if (mode == "manual") {
+            compose.openServiceControls()
+            compose.onNodeWithText("Picture-in-picture").performClick()
+        } else {
+            device.pressHome()
+        }
+        compose.waitUntil(20_000) { compose.runOnUiThread { activity.isInPictureInPictureMode } }
+        val start = position.get()
+        compose.waitUntil(20_000) { position.get() >= start + 3_000 }
+
+        // Sample the composited display. Require two different frames and a large
+        // enough area to exclude individual pixels in launcher icons.
+        val deadline = SystemClock.elapsedRealtime() + 15_000
+        var green = false
+        var teal = false
+        while (!(green && teal) && SystemClock.elapsedRealtime() < deadline) {
+            val screen = automation.takeScreenshot()
+            if (screen != null) {
+                var greenSamples = 0
+                var tealSamples = 0
+                for (y in 0 until screen.height step 8) for (x in 0 until screen.width step 8) {
+                    val pixel = screen.getPixel(x, y)
+                    if (Color.green(pixel) in 178..224 && Color.red(pixel) < 40) {
+                        when (Color.blue(pixel)) {
+                            in 70..115 -> greenSamples++
+                            in 142..186 -> tealSamples++
+                        }
+                    }
+                }
+                val minimum = screen.width * screen.height / (64 * 100)
+                green = green || greenSamples > minimum
+                teal = teal || tealSamples > minimum
+                screen.recycle()
+            }
+            if (!(green && teal)) SystemClock.sleep(180)
+        }
+        assertTrue("Missing moving video in $mode PiP", green && teal)
+        Log.i("FoxSwayQA", "$mode PiP frames verified, positionMs=$start..${position.get()}")
+        compose.runOnUiThread {
+            activity.startActivity(Intent(activity, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        }
+        compose.waitUntil(20_000) {
+            compose.runOnUiThread {
+                !activity.isInPictureInPictureMode && activity.hasWindowFocus() &&
+                    root.allViews.filterIsInstance<GeckoView>().singleOrNull()?.session === source
+            }
+        }
+        val expanded = position.get()
+        compose.waitUntil(10_000) { position.get() > expanded + 500 }
+        compose.waitForIdle()
     }
 
     @Suppress("DEPRECATION")
