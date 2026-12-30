@@ -128,7 +128,7 @@ class LiveSiteTest {
                     val filtered = "fixture.NS_ERROR_ABORT" in results && "fixture.headers" !in results
                     val expected = if (enabled) filtered else "fixture.headers" in results
                     if (!reachedSite || !expected) invalid.add("${site.id} enabled=$enabled")
-                    compose.onNodeWithContentDescription("Open menu").performClick()
+                    compose.openServiceControls()
                     compose.onNodeWithText("Home").performClick()
                     compose.onNodeWithText("Settings").assertExists()
                 }

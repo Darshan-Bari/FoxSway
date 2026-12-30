@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -28,7 +29,7 @@ internal fun AccountDialog(
     savedBrowser: String?,
     failed: Boolean,
     onService: (MusicService) -> Unit,
-    onSignIn: (String) -> Unit,
+    onSignIn: (String, Boolean) -> Unit,
     onRestore: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -40,11 +41,12 @@ internal fun AccountDialog(
     }
     val spotify = service == MusicService.SPOTIFY
     var selected by rememberSaveable(service, savedBrowser) { mutableStateOf(savedBrowser) }
+    var useByDefault by rememberSaveable(service, savedBrowser) { mutableStateOf(savedBrowser != null) }
     val browser = if (selected == null) browsers.firstOrNull() else browsers.find { it.packageName == selected }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Accounts") },
+        title = { Text("Accounts", style = MaterialTheme.typography.headlineMedium) },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
@@ -75,9 +77,9 @@ internal fun AccountDialog(
                     if (spotify) "Choose “Continue with Google” on Spotify. Use the email linked to your Spotify account."
                     else "Sign in with Google for YouTube and YouTube Music.",
                 )
-                Text("Account browser", style = MaterialTheme.typography.titleSmall)
+                Text("Secure account tab", style = MaterialTheme.typography.titleSmall)
                 if (browsers.isEmpty()) {
-                    Text("Install or enable Firefox or Chrome to sign in, then return here.")
+                    Text("Install or enable a browser with Custom Tabs, such as Chrome, to sign in.")
                 } else {
                     if (failed || browser == null) {
                         Text("Browser unavailable. Choose another browser or try again.", color = MaterialTheme.colorScheme.error)
@@ -101,18 +103,24 @@ internal fun AccountDialog(
                         }
                     }
                 }
+                if (browser != null && savedBrowser == null) {
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            .toggleable(useByDefault, role = Role.Checkbox) { useByDefault = it },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Checkbox(checked = useByDefault, onCheckedChange = null)
+                        Text(if (spotify) "Always open Spotify here" else "Always open both YouTube sites here")
+                    }
+                }
                 Text(
-                    if (spotify) "Spotify will open in this browser."
-                    else "Both sites, shortcuts and shared links will use this browser.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(
-                    "Your browser controls background playback and filtering. In Firefox, install uBlock Origin separately.",
+                    "Sign-in stays in this tab’s browser. FoxSway’s filters and background controls only work in the built-in player.",
                     style = MaterialTheme.typography.bodySmall,
                 )
                 if (savedBrowser != null) {
                     Text(
-                        "To sign out, use the website. Restoring defaults only changes the browser choice.",
+                        "Sign out on the site. Restoring defaults only changes where links open.",
                         style = MaterialTheme.typography.bodySmall,
                     )
                     OutlinedButton(onClick = onRestore) {
@@ -123,7 +131,7 @@ internal fun AccountDialog(
         },
         confirmButton = {
             Button(
-                onClick = { browser?.let { onSignIn(it.packageName) } },
+                onClick = { browser?.let { onSignIn(it.packageName, useByDefault) } },
                 enabled = browser != null,
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
             ) {

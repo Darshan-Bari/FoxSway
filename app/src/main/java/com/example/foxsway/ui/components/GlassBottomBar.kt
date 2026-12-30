@@ -1,115 +1,46 @@
 package com.example.foxsway.ui.components
 
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.painterResource
+import com.example.foxsway.R
 import com.example.foxsway.ui.theme.FoxOrange
+import com.example.foxsway.ui.theme.TextSecondary
 
 @Composable
-fun GlassBottomBar(
+fun FoxSwayBottomBar(
     librarySelected: Boolean,
     onHomeClick: () -> Unit,
     onLibraryClick: () -> Unit,
     onSettingsClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    GlassCard(
-        modifier = modifier.fillMaxWidth(),
-        cornerRadius = 32.dp,
-        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-        shadowElevation = 22.dp,
+    val colors = NavigationBarItemDefaults.colors(
+        selectedIconColor = FoxOrange,
+        selectedTextColor = FoxOrange,
+        indicatorColor = FoxOrange.copy(alpha = 0.14f),
+        unselectedIconColor = TextSecondary,
+        unselectedTextColor = TextSecondary,
+    )
+    NavigationBar(
+        containerColor = Color(0xFF141417),
+        windowInsets = WindowInsets(0, 0, 0, 0),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            DockItem(
-                label = "Home",
-                icon = Icons.Filled.Home,
-                selected = !librarySelected,
-                onClick = onHomeClick,
-                modifier = Modifier.weight(1f),
-            )
-            DockItem(
-                label = "Library",
-                icon = Icons.Filled.PlayArrow,
-                selected = librarySelected,
-                onClick = onLibraryClick,
-                modifier = Modifier.weight(1f),
-            )
-            DockItem(
-                label = "Settings",
-                icon = Icons.Filled.Settings,
-                selected = false,
-                onClick = onSettingsClick,
-                modifier = Modifier.weight(1f),
-            )
-        }
-    }
-}
-
-@Composable
-private fun DockItem(
-    label: String,
-    icon: ImageVector,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val color = if (selected) FoxOrange else Color.White.copy(alpha = 0.72f)
-    val interactionSource = remember { MutableInteractionSource() }
-
-    Column(
-        modifier =
-            modifier
-                .defaultMinSize(minHeight = 54.dp)
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = LocalIndication.current,
-                    role = Role.Button,
-                    onClick = onClick,
-                )
-                .padding(horizontal = 6.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = color,
+        NavigationBarItem(
+            selected = !librarySelected, onClick = onHomeClick, colors = colors,
+            icon = { Icon(Icons.Filled.Home, null) }, label = { Text("Home", color = LocalContentColor.current) },
         )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = color,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        NavigationBarItem(
+            selected = librarySelected, onClick = onLibraryClick, colors = colors,
+            icon = { Icon(painterResource(R.drawable.ic_library), null) }, label = { Text("Library", color = LocalContentColor.current) },
+        )
+        NavigationBarItem(
+            selected = false, onClick = onSettingsClick, colors = colors,
+            icon = { Icon(Icons.Filled.Settings, null) }, label = { Text("Settings", color = LocalContentColor.current) },
         )
     }
 }

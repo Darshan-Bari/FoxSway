@@ -17,6 +17,10 @@ import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
+import org.mozilla.geckoview.AllowOrDeny
+import org.mozilla.geckoview.GeckoResult
+import org.mozilla.geckoview.GeckoSession
+import java.util.concurrent.atomic.AtomicBoolean
 
 class AccountBrowserTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
@@ -63,6 +67,60 @@ class AccountBrowserTest {
         }
         compose.onNodeWithText("Close").performClick()
         assertEquals(original, store.library.value.accounts)
+    }
+
+    @Test fun signInNavigationKeepsTheMusicPageAndDoesNotForwardItsRedirect() {
+        assumeTrue(Build.HARDWARE in setOf("ranchu", "goldfish"))
+        val app = compose.activity.application as FoxSwayApplication
+        val initial = app.libraryStore.library.value
+        assumeTrue(initial.accounts[YOUTUBE_MUSIC] == null && initial.recent.isEmpty())
+        val ready = AtomicBoolean()
+        val tab = compose.runOnUiThread {
+            app.gecko.closeInactive()
+            app.gecko.tab(YOUTUBE_MUSIC).also { tab ->
+                tab.session.navigationDelegate = object : GeckoSession.NavigationDelegate {
+                    override fun onLoadRequest(
+                        session: GeckoSession, request: GeckoSession.NavigationDelegate.LoadRequest,
+                    ): GeckoResult<AllowOrDeny> {
+                        if (request.uri != YOUTUBE_MUSIC.url) return tab.onLoadRequest(session, request)
+                        session.load(GeckoSession.Loader().data("<title>music-ready</title>", "text/html")
+                            .flags(GeckoSession.LOAD_FLAGS_BYPASS_LOAD_URI_DELEGATE))
+                        return GeckoResult.deny()
+                    }
+                }
+                tab.session.contentDelegate = object : GeckoSession.ContentDelegate {
+                    override fun onTitleChange(session: GeckoSession, title: String?) {
+                        if (title == "music-ready") ready.set(true)
+                    }
+                }
+            }
+        }
+        try {
+            compose.onNodeWithText("YouTube Music").performScrollTo().performClick()
+            compose.waitUntil(90_000) { ready.get() }
+            compose.runOnUiThread {
+                tab.session.navigationDelegate = tab
+                tab.session.contentDelegate = tab
+                tab.session.loadUri("https://music.youtube.com/signin?next=https%3A%2F%2Fexample.invalid")
+            }
+            compose.waitUntil(20_000) {
+                compose.onAllNodesWithText("Sign in to YouTube Music").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Close").performClick()
+            compose.onNodeWithTag("service_surface").assertIsDisplayed()
+            assertNull(tab.failure)
+            assertEquals(initial.accounts, app.libraryStore.library.value.accounts)
+            compose.openServiceControls()
+            compose.onNodeWithText("Home").performClick()
+        } finally {
+            compose.runOnUiThread {
+                tab.session.navigationDelegate = tab
+                tab.session.contentDelegate = tab
+                app.gecko.deactivate(tab)
+                app.gecko.closeInactive()
+                app.libraryStore.clearRecent()
+            }
+        }
     }
 
     @Test fun missingBrowserReopensSettingsAndRestoresBothYouTubeDefaults() {

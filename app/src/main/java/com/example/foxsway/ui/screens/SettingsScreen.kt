@@ -8,20 +8,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.foxsway.FoxSwayApplication
 import com.example.foxsway.R
 import com.example.foxsway.ui.components.ExtensionSettings
 import com.example.foxsway.ui.theme.AmoledBlack
 import com.example.foxsway.ui.theme.FoxOrange
-import com.example.foxsway.ui.theme.SurfaceDark
 import com.example.foxsway.ui.theme.SurfaceElevated
 import com.example.foxsway.ui.theme.TextSecondary
 import java.text.DateFormat
@@ -45,7 +41,7 @@ fun SettingsScreen(
         stringResource(R.string.filters_never_updated)
     }
 
-    val numFmt = NumberFormat.getNumberInstance()  // formats 1234567 → "1,234,567"
+    val numFmt = NumberFormat.getNumberInstance()
 
     Scaffold(
         modifier       = modifier.fillMaxSize(),
@@ -76,73 +72,21 @@ fun SettingsScreen(
 
             ExtensionSettings(app)
             HorizontalDivider(color = TextSecondary.copy(alpha = 0.15f))
-            Text("Spotify WebView", style = MaterialTheme.typography.titleLarge)
-
-            // ── Blocked requests ─────────────────────────────────
+            Text("Spotify filters", style = MaterialTheme.typography.titleLarge)
             Card(
-                shape  = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = SurfaceElevated),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    // Shield emoji + label
-                    Text(
-                        text  = "Spotify browser · legacy filters",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = TextSecondary,
-                    )
-
-                    Spacer(Modifier.height(8.dp))
-
-                    // Big number — total across all sessions
-                    Text(
-                        text       = numFmt.format(counter.total),
-                        fontSize   = 52.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color      = FoxOrange,
-                        textAlign  = TextAlign.Center,
-                    )
-                    Text(
-                        text  = "requests blocked since install",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary,
-                        textAlign = TextAlign.Center,
-                    )
-
-                    Spacer(Modifier.height(8.dp))
-                    HorizontalDivider(color = SurfaceDark)
-                    Spacer(Modifier.height(8.dp))
-
-                    // Session counter (updates live while browsing)
-                    Row(
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment     = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text       = numFmt.format(sessionCount),
-                            fontWeight = FontWeight.Bold,
-                            color      = FoxOrange,
-                            fontSize   = 20.sp,
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text  = "blocked this session",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary,
-                        )
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Requests blocked", style = MaterialTheme.typography.titleMedium)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        BlockedCount("This session", numFmt.format(sessionCount), Modifier.weight(1f))
+                        BlockedCount("Since install", numFmt.format(counter.total), Modifier.weight(1f))
                     }
                 }
             }
 
-            HorizontalDivider(color = TextSecondary.copy(alpha = 0.15f))
-
-            // ── Filter List Update ───────────────────────────────────────────
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text  = stringResource(R.string.filter_lists),
@@ -176,12 +120,19 @@ fun SettingsScreen(
 
             HorizontalDivider(color = TextSecondary.copy(alpha = 0.15f))
 
-            // ── About ────────────────────────────────────────────────────────
             Text(
                 text  = stringResource(R.string.about_blurb),
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary,
             )
         }
+    }
+}
+
+@Composable
+private fun BlockedCount(label: String, total: String, modifier: Modifier) {
+    Column(modifier) {
+        Text(total, color = FoxOrange, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
     }
 }

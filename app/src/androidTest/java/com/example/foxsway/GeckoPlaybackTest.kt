@@ -11,7 +11,6 @@ import android.os.SystemClock
 import java.util.concurrent.atomic.AtomicLong
 import android.util.Log
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -159,7 +158,7 @@ class GeckoPlaybackTest {
             }
             assertFalse(compose.runOnUiThread { app.gecko.canEnterPictureInPicture })
             assertTrue(tab.playing)
-            compose.onNodeWithContentDescription("Open menu").performClick()
+            compose.openServiceControls()
             compose.onNodeWithText("Home").performClick()
             compose.waitUntil(15_000) { !tab.playing }
             compose.waitUntil(15_000) { browserController(app) == null }

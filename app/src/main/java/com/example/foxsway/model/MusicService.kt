@@ -20,19 +20,35 @@ enum class MusicService(
 
     val url: String get() = "https://$host/"
 
-    // Main-frame navigation in GeckoView and Android WebView. Never forward an arbitrary redirect to another app.
-    fun allowsPage(url: String): Boolean {
+    private fun acceptsHost(name: String) = name == host || name in alternateHosts
+
+    private fun trustedHttps(url: String): URI? {
         val uri = try {
             URI(url)
         } catch (_: URISyntaxException) {
-            return false
+            return null
         }
-        val destination = uri.host?.lowercase() ?: return false
-        if (!uri.scheme.equals("https", ignoreCase = true) || uri.rawUserInfo != null ||
-            (uri.port != -1 && uri.port != 443)
-        ) return false
-        if (destination != host && destination !in alternateHosts) return false
-        return uri.path.split('/').none { it.lowercase() in authPaths }
+        return uri.takeIf {
+            it.scheme.equals("https", ignoreCase = true) && it.host != null && it.rawUserInfo == null &&
+                (it.port == -1 || it.port == 443)
+        }
+    }
+
+    // Main-frame navigation in GeckoView and Android WebView.
+    fun allowsPage(url: String): Boolean {
+        val uri = trustedHttps(url) ?: return false
+        return acceptsHost(uri.host.lowercase()) && uri.path.split('/').none { it.lowercase() in authPaths }
+    }
+
+    /** Recognize a provider only to offer the chooser. Never forward a site's redirect or query. */
+    fun isAccountPage(url: String): Boolean {
+        val uri = trustedHttps(url) ?: return false
+        val destination = uri.host.lowercase()
+        if (destination == "accounts.google.com") return true
+        if (this == SPOTIFY && destination == "accounts.spotify.com") return true
+        val knownSite = if (usesGecko) YOUTUBE.acceptsHost(destination) || YOUTUBE_MUSIC.acceptsHost(destination)
+            else acceptsHost(destination)
+        return knownSite && uri.path.trimStart('/').substringBefore('/').lowercase() in authPaths
     }
 
     companion object {

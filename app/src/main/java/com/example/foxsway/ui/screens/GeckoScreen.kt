@@ -5,33 +5,19 @@ import android.app.PictureInPictureParams
 import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.os.Build
-import android.widget.Toast
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.foxsway.FoxSwayApplication
-import com.example.foxsway.engine.openService
 import com.example.foxsway.model.MusicService
-import com.example.foxsway.ui.components.FloatingDraggableMenu
-import com.example.foxsway.ui.theme.AmoledBlack
-import com.example.foxsway.ui.theme.FoxOrange
+import com.example.foxsway.ui.components.ServiceSurface
 import org.mozilla.geckoview.GeckoView
 
 @Composable
@@ -51,12 +37,6 @@ internal fun GeckoScreen(
     val engine = remember(retry) { runCatching { application.gecko }.getOrNull() }
     val tab = remember(engine, service) { engine?.tab(service) }
     var startupError by remember(retry) { mutableStateOf<String?>(null) }
-
-    fun external() {
-        if (!context.openService(service, browserOnly = true)) {
-            Toast.makeText(context, "No browser is available.", Toast.LENGTH_LONG).show()
-        }
-    }
 
     DisposableEffect(tab, owner, initialUrl, retry) {
         if (engine == null || tab == null) return@DisposableEffect onDispose {}
@@ -102,57 +82,36 @@ internal fun GeckoScreen(
             }
         }
     }
-    DisposableEffect(view, fullscreen) {
-        val window = (context as? Activity)?.window ?: return@DisposableEffect onDispose {}
-        val bars = WindowCompat.getInsetsController(window, view)
-        val behavior = bars.systemBarsBehavior
-        if (fullscreen) {
-            bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            bars.hide(WindowInsetsCompat.Type.systemBars())
-        }
-        onDispose {
-            if (fullscreen) {
-                bars.systemBarsBehavior = behavior
-                bars.show(WindowInsetsCompat.Type.systemBars())
-            }
+
+    LaunchedEffect(tab, tab?.accountRequested) {
+        if (tab?.accountRequested == true) {
+            tab.accountRequested = false
+            onAccounts()
         }
     }
-
     BackHandler { if (tab?.goBack() != true) onClose() }
-    Box(modifier.fillMaxSize().background(AmoledBlack)
-        .then(if (fullscreen) Modifier else Modifier.safeDrawingPadding())) {
-        val problem = if (tab == null) "GeckoView is unavailable." else startupError ?: tab.failure
-        if (problem != null || tab == null) {
-            Column(
-                modifier = Modifier.align(Alignment.Center).verticalScroll(rememberScrollState()).padding(28.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(service.displayName, style = MaterialTheme.typography.headlineMedium)
-                Text(problem.orEmpty(), textAlign = TextAlign.Center)
-                Button(onClick = { retry++ }) { Text("Retry") }
-                OutlinedButton(onClick = ::external) { Text("Open in browser") }
-                OutlinedButton(onClick = onAccounts) { Text("Sign in with Google") }
-                TextButton(onClick = onHome) { Text("Home") }
-            }
-        } else {
-            key(tab, retry) {
-                AndroidView(
-                    factory = { ctx ->
-                        GeckoView(ctx).apply {
-                            // Keep Compose controls above the page during navigation transitions.
-                            setViewBackend(GeckoView.BACKEND_TEXTURE_VIEW)
-                            setSession(tab.session)
-                        }
-                    },
-                    onRelease = { it.releaseSession() },
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-            if (!fullscreen) {
-                if (tab.loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = FoxOrange)
-                FloatingDraggableMenu(onHome, { tab.session.reload() }, ::external, onAccounts)
-            }
+    ServiceSurface(
+        service = service,
+        fullscreen = fullscreen,
+        loading = tab?.loading == true,
+        failure = if (tab == null) "Couldn’t start ${service.displayName}." else startupError ?: tab.failure,
+        onRetry = { retry++ },
+        onRefresh = { tab?.session?.reload() },
+        onHome = onHome,
+        onAccounts = onAccounts,
+        modifier = modifier,
+    ) {
+        if (tab != null) key(tab, retry) {
+            AndroidView(
+                factory = { ctx ->
+                    GeckoView(ctx).apply {
+                        setViewBackend(GeckoView.BACKEND_TEXTURE_VIEW)
+                        setSession(tab.session)
+                    }
+                },
+                onRelease = { it.releaseSession() },
+                modifier = Modifier.fillMaxSize(),
+            )
         }
     }
 }

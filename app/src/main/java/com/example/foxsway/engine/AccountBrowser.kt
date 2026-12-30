@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.browser.customtabs.CustomTabsService
 import androidx.core.net.toUri
@@ -16,6 +17,7 @@ internal data class AccountBrowser(val packageName: String, val label: String)
 internal fun Context.accountBrowsers(): List<AccountBrowser> {
     val probe = Intent(Intent.ACTION_VIEW, "https://www.example.com/".toUri())
         .addCategory(Intent.CATEGORY_BROWSABLE)
+    val defaultBrowser = probe.resolveActivity(packageManager)?.packageName
     val flags = PackageManager.MATCH_DEFAULT_ONLY or PackageManager.GET_RESOLVED_FILTER
     val tabs = Intent(CustomTabsService.ACTION_CUSTOM_TABS_CONNECTION)
     val providers = packageManager.queryIntentServices(tabs, 0)
@@ -27,12 +29,21 @@ internal fun Context.accountBrowsers(): List<AccountBrowser> {
             ?: return@mapNotNull null
         val app = handler.activityInfo.applicationInfo
         AccountBrowser(candidate, app.loadLabel(packageManager).toString())
-    }.sortedWith(compareBy({ it.packageName != "org.mozilla.firefox" }, { it.label }))
+    }.sortedWith(compareBy({ it.packageName != defaultBrowser }, { it.packageName != "com.android.chrome" }, { it.label }))
 }
 
 internal fun accountTabIntent(destination: BrowserDestination, browser: AccountBrowser, signIn: Boolean): Intent? {
     val url = destination.accountUrl(signIn) ?: return null
-    return CustomTabsIntent.Builder().setShowTitle(true).build().intent.apply {
+    val colors = CustomTabColorSchemeParams.Builder()
+        .setToolbarColor(0xff151518.toInt())
+        .setNavigationBarColor(0xff101012.toInt())
+        .build()
+    val tab = CustomTabsIntent.Builder()
+        .setDefaultColorSchemeParams(colors)
+        .setColorScheme(CustomTabsIntent.COLOR_SCHEME_DARK)
+        .setUrlBarHidingEnabled(!signIn)
+        .build()
+    return tab.intent.apply {
         setPackage(browser.packageName)
         addCategory(Intent.CATEGORY_BROWSABLE)
         data = url.toUri()

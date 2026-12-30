@@ -83,8 +83,8 @@ fun ExtensionSettings(app: FoxSwayApplication) {
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text("Firefox engine storage", style = MaterialTheme.typography.titleMedium)
-        Text("Clear cached pages and images. Cookies, sign-ins and extension settings stay on this device.",
+        Text("Player storage", style = MaterialTheme.typography.titleMedium)
+        Text("Clear cached pages and images. This keeps your extension settings and leaves account tabs alone.",
             style = MaterialTheme.typography.bodySmall, color = TextSecondary)
         OutlinedButton(enabled = !clearing, onClick = {
             clearing = true

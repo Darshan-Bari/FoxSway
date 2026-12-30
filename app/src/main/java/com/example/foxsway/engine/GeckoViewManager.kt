@@ -78,6 +78,7 @@ class GeckoViewManager(context: Context) {
     /** Leaving this destination inside FoxSway must silence it, even during a tab switch. */
     fun deactivate(tab: SiteTab) {
         if (active !== tab) return
+        tab.accountRequested = false
         active = null
         onPlaybackChanged?.invoke()
         if (tab.session.isOpen) {
@@ -116,6 +117,7 @@ class SiteTab internal constructor(
     val session = GeckoSession(GeckoSessionSettings.Builder().suspendMediaWhenInactive(true).build())
     var loading by mutableStateOf(true)
         private set
+    internal var accountRequested by mutableStateOf(false)
     var failure by mutableStateOf<String?>(null)
         private set
     var fullscreen by mutableStateOf(false)
@@ -187,7 +189,12 @@ class SiteTab internal constructor(
         session: GeckoSession, request: GeckoSession.NavigationDelegate.LoadRequest,
     ): GeckoResult<AllowOrDeny> {
         if (service.allowsPage(request.uri)) return GeckoResult.allow()
-        fail("This page requires an external browser. Continue from the service homepage there.")
+        if (service.isAccountPage(request.uri)) {
+            // Keep the current page alive and wait for the user to choose a trusted account tab.
+            accountRequested = true
+        } else {
+            fail("This link opens outside ${service.displayName}.")
+        }
         return GeckoResult.deny()
     }
 

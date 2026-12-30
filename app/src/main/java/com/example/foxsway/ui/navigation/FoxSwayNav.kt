@@ -24,7 +24,7 @@ import com.example.foxsway.engine.openService
 import com.example.foxsway.ui.components.AccountDialog
 import com.example.foxsway.model.MusicService
 import com.example.foxsway.model.OpenMode
-import com.example.foxsway.ui.components.GlassBottomBar
+import com.example.foxsway.ui.components.FoxSwayBottomBar
 import com.example.foxsway.ui.components.MiniPlayer
 import com.example.foxsway.ui.components.NowPlaying
 import com.example.foxsway.ui.screens.BrowserScreen
@@ -91,17 +91,25 @@ fun FoxSwayNavHost(
         browserFailed = false
     }
 
-    fun openAccount(destination: BrowserDestination, browser: String, signIn: Boolean = false) {
+    fun openAccount(
+        destination: BrowserDestination,
+        browser: String,
+        signIn: Boolean = false,
+        saveChoice: Boolean = false,
+    ) {
         val service = destination.service
         if (!context.openAccountTab(destination, browser, signIn)) {
             accountService = service
             browserFailed = true
             return
         }
-        // A successful launch only tells us where the user wants to browse. Authentication stays on the site.
-        if (signIn) player.store.useAccountBrowser(service, browser)
+        // Opening a tab cannot confirm a login. Only persist an explicit routing preference.
+        if (saveChoice) player.store.useAccountBrowser(service, browser)
         accountService = null
-        if (route == Routes.BROWSER) nav.popBackStack(Routes.HOME, inclusive = false)
+        if (route == Routes.BROWSER) {
+            (context.applicationContext as FoxSwayApplication).runningEngine?.playbackTab?.pause()
+            if (!signIn || saveChoice) nav.popBackStack(Routes.HOME, inclusive = false)
+        }
         player.pause()
         player.store.opened(service.id)
     }
@@ -120,7 +128,9 @@ fun FoxSwayNavHost(
             savedBrowser = library.accounts[service],
             failed = browserFailed,
             onService = ::showAccounts,
-            onSignIn = { openAccount(BrowserDestination(service), it, signIn = true) },
+            onSignIn = { browser, save ->
+                openAccount(BrowserDestination(service), browser, signIn = true, saveChoice = save)
+            },
             onRestore = {
                 player.store.useAccountBrowser(service, null)
                 accountService = null
@@ -177,10 +187,14 @@ fun FoxSwayNavHost(
                 val dock = route == Routes.HOME || route == Routes.LIBRARY
                 val playback by player.playback.collectAsState()
                 if (dock || playback.track != null) {
-                    Column(Modifier.navigationBarsPadding().padding(horizontal = 18.dp, vertical = 10.dp)) {
-                        MiniPlayer(player, onExpand = { expanded = true })
+                    Column(Modifier.navigationBarsPadding()) {
+                        if (playback.track != null) {
+                            Box(Modifier.padding(horizontal = 16.dp)) {
+                                MiniPlayer(player, onExpand = { expanded = true })
+                            }
+                        }
                         if (dock) {
-                            GlassBottomBar(
+                            FoxSwayBottomBar(
                                 librarySelected = route == Routes.LIBRARY,
                                 onHomeClick = { nav.popBackStack(Routes.HOME, inclusive = false) },
                                 onLibraryClick = { nav.navigate(Routes.LIBRARY) { launchSingleTop = true } },

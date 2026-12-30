@@ -33,19 +33,19 @@ fun WebView.configureForBrowsing() {
 open class ServiceWebClient(
     private val service: MusicService,
     private val blocker: AdBlocker? = null,
-    private val onRestrictedPage: () -> Unit = {},
+    private val onRestrictedPage: (String) -> Unit = {},
 ) : WebViewClient() {
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         if (!request.isForMainFrame) return request.url.scheme != "https"
         if (service.allowsPage(request.url.toString())) return false
-        onRestrictedPage()
+        onRestrictedPage(request.url.toString())
         return true
     }
 
     override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
         if (!service.allowsPage(url)) {
             view.stopLoading()
-            onRestrictedPage()
+            onRestrictedPage(url)
         }
     }
 

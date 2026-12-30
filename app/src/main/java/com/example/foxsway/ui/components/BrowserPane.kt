@@ -24,6 +24,7 @@ internal class BrowserPane(
     private val owner: LifecycleOwner,
     private val service: MusicService,
     private val blocker: AdBlocker,
+    private val onAccounts: () -> Unit,
     private val onLoading: (Boolean) -> Unit,
     private val onFailure: (String) -> Unit,
     private val onFullscreenChanged: (Boolean) -> Unit,
@@ -42,7 +43,8 @@ internal class BrowserPane(
         web = page
         page.configureForBrowsing()
         page.webViewClient = object : ServiceWebClient(service, blocker, {
-            fail("This page needs an external browser. Open the service there to continue.")
+            if (service.isAccountPage(it)) onAccounts()
+            else fail("This link opens outside ${service.displayName}.")
         }) {
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                 super.onPageStarted(view, url, favicon)

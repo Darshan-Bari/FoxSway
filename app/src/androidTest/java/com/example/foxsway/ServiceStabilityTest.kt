@@ -126,7 +126,7 @@ class ServiceStabilityTest {
                         assertTrue(tab.session.isOpen)
                         assertTrue(page() == null)
                     }
-                    compose.onNodeWithContentDescription("Open menu").performClick()
+                    compose.openServiceControls()
                     "gecko"
                 } else {
                     compose.runOnUiThread {
@@ -137,7 +137,7 @@ class ServiceStabilityTest {
                         assertFalse(CookieManager.getInstance().acceptThirdPartyCookies(view))
                         assertTrue(view.settings.mediaPlaybackRequiresUserGesture)
                     }
-                    compose.onNodeWithContentDescription("Open menu").performClick()
+                    compose.openServiceControls()
                     "page"
                 }
                 compose.onNodeWithText("Home").performClick()
