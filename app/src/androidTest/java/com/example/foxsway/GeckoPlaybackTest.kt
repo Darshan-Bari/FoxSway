@@ -11,6 +11,7 @@ import android.os.SystemClock
 import java.util.concurrent.atomic.AtomicLong
 import android.util.Log
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -104,8 +105,11 @@ class GeckoPlaybackTest {
         }
         try {
             compose.onNodeWithText(service.displayName).performScrollTo().performClick()
-            compose.waitUntil(90_000) { ready.get() || tab.failure != null }
+            compose.waitUntil(90_000) { (ready.get() && !tab.awaitingContent) || tab.failure != null }
             assertTrue(tab.failure, ready.get())
+            // Gecko can be ready before the Compose test clock removes the touch-blocking overlay.
+            compose.waitForIdle()
+            compose.onNodeWithTag("service_launch").assertDoesNotExist()
             // Restore production delegates before interacting. Kotlin interface delegation
             // does not forward Gecko's default Java callbacks, including onFullScreen.
             compose.runOnUiThread {
