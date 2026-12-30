@@ -1,12 +1,6 @@
 package com.example.foxsway.ui.screens
 
-import android.app.Activity
-import android.app.PictureInPictureParams
-import android.content.pm.PackageManager
-import android.graphics.Rect
-import android.os.Build
 import android.view.MotionEvent
-import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.activity.compose.BackHandler
@@ -29,12 +23,12 @@ internal fun GeckoScreen(
     onClose: () -> Unit,
     onHome: () -> Unit,
     onAccounts: () -> Unit,
+    accountOpen: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val application = context.applicationContext as FoxSwayApplication
     val owner = LocalLifecycleOwner.current
-    val view = LocalView.current
     var retry by remember(service) { mutableIntStateOf(0) }
     val engine = remember(retry) { runCatching { application.gecko }.getOrNull() }
     val tab = remember(engine, service) { engine?.tab(service) }
@@ -63,27 +57,17 @@ internal fun GeckoScreen(
         }
     }
 
-    val fullscreen = tab?.fullscreen == true
-    val allowPip = fullscreen && tab.playing && tab.failure == null
-    DisposableEffect(view, allowPip) {
-        val activity = context as? Activity
-        if (!allowPip || Build.VERSION.SDK_INT < 31 || activity == null ||
-            !activity.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
-        ) return@DisposableEffect onDispose {}
-
-        val bounds = Rect()
-        val params = PictureInPictureParams.Builder().setAutoEnterEnabled(true)
-        if (view.getGlobalVisibleRect(bounds)) params.setSourceRectHint(bounds)
-        runCatching { activity.setPictureInPictureParams(params.build()) }
-        onDispose {
-            // Leaving fullscreen or pausing must also turn off automatic entry.
-            runCatching {
-                activity.setPictureInPictureParams(
-                    PictureInPictureParams.Builder().setAutoEnterEnabled(false).build()
-                )
-            }
-        }
+    val pip = remember(tab, context) {
+        if (tab != null && engine != null && service == MusicService.YOUTUBE && context is MainActivity)
+            PlayerPictureInPicture(context, tab, engine.runtime) else null
     }
+    DisposableEffect(pip) {
+        pip?.attach()
+        onDispose { pip?.detach() }
+    }
+    val allowPip = tab?.canEnterPictureInPicture == true && !accountOpen
+    LaunchedEffect(pip, allowPip) { pip?.autoEnter(allowPip) }
+    val inPip = pip?.inPip == true
 
     LaunchedEffect(tab, tab?.accountRequested) {
         if (tab?.accountRequested == true) {
@@ -94,13 +78,14 @@ internal fun GeckoScreen(
     BackHandler { if (tab?.goBack() != true) onClose() }
     ServiceSurface(
         service = service,
-        fullscreen = fullscreen,
+        fullscreen = tab?.fullscreen == true || inPip,
         loading = tab?.awaitingContent == true,
         failure = if (tab == null) "Couldn’t start ${service.displayName}." else startupError ?: tab.failure,
         onRetry = { retry++ },
         onRefresh = { tab?.session?.reload() },
         onHome = onHome,
         onAccounts = onAccounts,
+        onPictureInPicture = if (allowPip && pip != null) pip::enter else null,
         modifier = modifier,
     ) {
         if (tab != null) key(tab, retry) {
@@ -121,6 +106,7 @@ internal fun GeckoScreen(
                 },
                 modifier = Modifier.fillMaxSize(),
             )
+            if (inPip) pip.Video()
         }
     }
 }

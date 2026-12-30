@@ -206,6 +206,7 @@ fun FoxSwayNavHost(
                 GeckoScreen(
                     service = service,
                     initialUrl = backStack.arguments?.getString("url"),
+                    accountOpen = accountService != null || websiteSignIn != null,
                     onClose = { nav.popBackStack() },
                     onAccounts = { accountService = service },
                     onHome = { nav.popBackStack(Routes.HOME, inclusive = false) },

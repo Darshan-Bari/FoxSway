@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -84,6 +85,7 @@ internal fun ServiceSurface(
     onRefresh: () -> Unit,
     onHome: () -> Unit,
     onAccounts: () -> Unit,
+    onPictureInPicture: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -205,6 +207,12 @@ internal fun ServiceSurface(
                     verticalAlignment = Alignment.CenterVertically) {
                     Image(painterResource(service.logo), null, Modifier.size(32.dp))
                     Text(service.displayName, Modifier.padding(start = 16.dp), style = MaterialTheme.typography.titleLarge)
+                }
+                if (onPictureInPicture != null) {
+                    ServiceAction(Icons.Filled.PlayArrow, "Picture-in-picture") {
+                        menu = false
+                        onPictureInPicture()
+                    }
                 }
                 ServiceAction(Icons.Filled.Home, "Home") { menu = false; onHome() }
                 ServiceAction(Icons.Filled.Refresh, "Refresh") { menu = false; onRefresh() }

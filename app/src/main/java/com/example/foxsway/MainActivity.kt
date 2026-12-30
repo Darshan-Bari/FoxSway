@@ -1,9 +1,6 @@
 package com.example.foxsway
 
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.app.PictureInPictureParams
-import android.os.Build
 import android.os.Bundle
 import android.graphics.Color
 import androidx.activity.SystemBarStyle
@@ -50,17 +47,6 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         receive(intent)
-    }
-
-    override fun onUserLeaveHint() {
-        super.onUserLeaveHint()
-        // Android 12+ handles the Home gesture automatically using the current video state.
-        if (Build.VERSION.SDK_INT < 31 &&
-            (application as FoxSwayApplication).runningEngine?.canEnterPictureInPicture == true &&
-            packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
-        ) {
-            runCatching { enterPictureInPictureMode(PictureInPictureParams.Builder().build()) }
-        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
