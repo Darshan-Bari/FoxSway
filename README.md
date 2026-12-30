@@ -1,26 +1,26 @@
 <h1 align="center"><img src="branding/foxsway/foxsway-lockup.png" alt="FoxSway" width="520"></h1>
 
 <p align="center">
-  <strong>YouTube and YouTube Music in an Android browser with optional uBlock Origin.</strong><br>
-  <a href="#set-up-the-browser">Get started</a> · <a href="#use-your-accounts">Accounts</a> · <a href="#keep-the-browser-playing">Background playback</a> · <a href="#build">Build</a> · <a href="tasks.md">Test results</a> · <a href="branding/foxsway/">Artwork</a>
+  <strong>Fullscreen YouTube and YouTube Music on Android with optional uBlock Origin.</strong><br>
+  <a href="#set-up-foxsway">Get started</a> · <a href="#use-your-accounts">Accounts</a> · <a href="#background-playback">Background playback</a> · <a href="#build">Build</a> · <a href="tasks.md">Test results</a> · <a href="branding/foxsway/">Artwork</a>
 </p>
 
-FoxSway opens the original websites in Mozilla GeckoView. Start a song, switch apps or lock your screen, and use Android’s media controls while the site keeps playing. You can also share a YouTube link directly to FoxSway.
+FoxSway opens the original YouTube and YouTube Music mobile sites in its own GeckoView player. No separate Firefox installation is required. When the site allows background playback, you can switch apps or lock your screen and use Android’s media controls. You can also share a YouTube link directly to FoxSway.
 
-The Android app uses Kotlin and Jetpack Compose. The two YouTube tabs share one GeckoView profile. Spotify uses a separate Android WebView, and Media3 plays audio files you choose from your device.
+The Android app uses Kotlin and Jetpack Compose. The two YouTube tabs share one GeckoView profile and request the site’s dark theme. During a slow launch, **Reload** and **Back to FoxSway** appear after 12 seconds if the launch indicator is still visible. Spotify uses a separate Android WebView, and Media3 plays audio files you choose from your device.
 
 <p align="center">
   <img src="images/foxsway-home.png" width="245" alt="FoxSway Home with Accounts, YouTube, YouTube Music, Spotify and extension settings">
-  <img src="images/foxsway-accounts.png" width="245" alt="FoxSway Accounts chooser with Firefox selected for YouTube and YouTube Music">
+  <img src="images/foxsway-music-launch.png" width="245" alt="YouTube Music loading inside FoxSway">
   <img src="images/foxsway-launcher.png" width="245" alt="FoxSway icon in the Android 15 app drawer">
 </p>
 
-## Set up the browser
+## Set up FoxSway
 
 1. Open the **uBlock Origin** card on Home or open **Settings**. Choose **Get uBlock Origin**.
 2. Review the permissions for [uBlock Origin by Raymond Hill](https://addons.mozilla.org/firefox/addon/ublock-origin/). Choose **Allow and install** to install it in the FoxSway profile. Cancelling leaves both websites usable without the add-on.
 3. Wait for **Enabled** and a version number, then tap **YouTube** or **YouTube Music**. The first page may take longer to open while uBlock Origin prepares its filters. Refresh any previously open page after changing the extension. Settings also provides an update check, a switch and removal.
-4. Use the floating menu for **Home**, **Refresh**, **Accounts** or **Browser**. The two sites keep separate tabs in the same profile while FoxSway is running. Inactive pages may be discarded under memory pressure. Press and hold the Android launcher icon for direct shortcuts.
+4. **Tap with two fingers** anywhere on a service to reveal **Home**, **Refresh**, **Accounts** and **Open in browser**. Exit fullscreen video first. The controls also have an accessibility action and respond to the hardware Menu key. The two sites keep separate tabs in the same profile while FoxSway is running. Inactive pages may be discarded under memory pressure. Press and hold the Android launcher icon for direct shortcuts.
 
 Use Android’s **Share** menu with a public YouTube or YouTube Music watch, playlist, live, Shorts, channel or supported artist link. FoxSway keeps the content identifier and drops tracking parameters, fragments and timestamps. It rejects unsupported hosts, redirects and non-HTTPS input.
 
@@ -28,21 +28,21 @@ GeckoView downloads the extension from Mozilla Add-ons on request, verifies its 
 
 ## Use your accounts
 
-1. Tap **Accounts** on Home or **⋮ → Sign in with Google** on a service card. Select **YouTube**, **Music** or **Spotify**.
-2. Choose a browser you trust, such as Firefox or Chrome, then tap **Sign in** for that service. Check the address in the browser before entering credentials. FoxSway saves the browser choice as soon as the tab opens, even if you cancel sign-in.
-3. Complete the Google prompt for YouTube or YouTube Music. Both sites use the same browser, so they can reuse your Google session. For Spotify, choose [**Continue with Google**](https://support.spotify.com/us/article/google-login-help/) on Spotify’s own login page. Use the email linked to your Spotify account.
+1. Tap **Accounts** on Home, **⋮ → Sign in with Google** on a service card or **Accounts** in the two-finger menu. Recognized sign-in links also offer this chooser. Select **YouTube**, **Music** or **Spotify**.
+2. Choose a trusted installed browser with Custom Tabs, such as Chrome. Leave **Always open** unchecked for a single visit, or check it to remember the account tab for future visits. Tap **Sign in** and check the address before entering credentials. With **Always open** checked, FoxSway saves the choice when the tab opens, even if you cancel sign-in.
+3. Complete the Google prompt for YouTube or YouTube Music. YouTube and Music can reuse a Google session when both open in the same browser. For Spotify, choose [**Continue with Google**](https://support.spotify.com/us/article/google-login-help/) on Spotify’s own login page. Use the email linked to your Spotify account.
 
 Cards marked **Account tab**, favorites and recents reopen in the selected browser. YouTube shortcuts and supported shared links follow the same choice. If you remove the browser, choose another one in **Accounts**. To undo the choice, open **Accounts** and restore the service defaults. To sign out or change accounts, use the website’s profile menu.
 
-[Google restricts sign-in in embedded browsers](https://developers.google.com/identity/protocols/oauth2/policies). FoxSway uses [Android Custom Tabs](https://developer.android.com/develop/ui/views/layout/webapps/in-app-browsing-embedded-web) for account browsing. It stores the browser package name and cannot confirm whether you finished signing in. Passwords, tokens and cookies stay with the browser and the service.
+[Google restricts sign-in in embedded browsers](https://developers.google.com/identity/protocols/oauth2/policies). FoxSway uses [Android Custom Tabs](https://developer.android.com/develop/ui/views/layout/webapps/in-app-browsing-embedded-web) for account browsing. It only saves a browser package name when you opt in. FoxSway cannot confirm whether you finished signing in. Passwords, tokens and cookies stay with the browser and the service.
 
 **Playback and filters in account tabs** depend on the website and your chosen browser. Install uBlock Origin separately in Firefox if you want to use it there. Choose **⋮ → Browse in FoxSway** for a one-time visit with FoxSway’s own browser controls and filters. Browser sign-in does not carry into that embedded view.
 
-## Keep the browser playing
+## Background playback
 
 Open **YouTube Music** or **YouTube** inside FoxSway and start playback. Swipe to Android Home, switch apps or lock the screen. FoxSway keeps the current Gecko media session and provides Android media controls while the page plays. Tap the notification to return. Pause and resume work through the system media session. Seek and skip depend on what the page supports. Paused controls expire after two minutes.
 
-Choosing **Home** in FoxSway’s floating menu or switching to another service pauses the old tab. Swiping FoxSway away from Recents stops the browser session. On compatible devices, leaving a playing fullscreen video requests picture-in-picture.
+Choosing **Home** in FoxSway’s two-finger menu or switching to another service pauses the old tab. Swiping FoxSway away from Recents stops the browser session. On compatible devices, leaving a playing fullscreen video requests picture-in-picture.
 
 The website can still pause its own player. Availability depends on the service, account and region. See [YouTube Music’s background playback requirements](https://support.google.com/youtubemusic/answer/9266556?hl=en). FoxSway cannot grant Premium features.
 
@@ -66,10 +66,12 @@ Use the heart beside a track or **⋮ → Add to favorites** on a service card. 
 | Tap a card | Respect a saved choice. YouTube and YouTube Music initially use GeckoView. Spotify initially tries its app, a Custom Tab, then an HTTPS handler. |
 | Tap ⋮ → **Set default** | When account tabs are off, save **App or browser**, **Browser** or **FoxSway** for that service. |
 | Tap ⋮ → **Open in browser** | Use the browser route once. Android may ask you to choose a handler. |
-| Tap ⋮ → **Browse in FoxSway** | Open the embedded browser. Its floating menu provides **Home**, **Refresh**, **Accounts** and **Browser**. |
+| Tap ⋮ → **Browse in FoxSway** | Open the built-in player for one visit. Tap with two fingers to show controls. |
 | Press Back while browsing | Exit fullscreen video, then go through page history, then return to the previous screen. |
 
 Opening a service pauses the local player. Each website handles sign-in, streaming and subscriptions. The local Media3 queue only accepts audio files you have selected. The two GeckoView tabs share a separate Android foreground service for browser media.
+
+During a cold launch, the service icon stays visible until the first page renders. If loading takes longer than 12 seconds, use **Reload** or **Back to FoxSway**.
 
 The embedded view is limited to the selected service’s HTTPS pages. A restricted navigation, missing WebView, offline connection or page failure offers **Retry**, **Open in browser**, **Sign in with Google** and **Home**. Retry and browser handoff start at the service homepage, keeping redirects and login parameters out of the external intent.
 

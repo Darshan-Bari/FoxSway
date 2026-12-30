@@ -36,6 +36,13 @@ Goal — open the real YouTube and YouTube Music websites inside FoxSway with Mo
 - [x] Restore previous defaults without touching browser sessions. Handle missing browsers without silently changing the selected browser.
 - [x] Verify Android’s non-default browser discovery, the three provider login screens, shortcut routing and sanitized shared links.
 
+### Fullscreen service screens
+
+- [x] Replace the wallpaper, clock and floating controls with a compact service list, illustrated header and native bottom navigation.
+- [x] Offer Home, Refresh, Accounts and browser handoff via two-finger tap, accessibility action and hardware Menu key. Suppress controls during fullscreen video.
+- [x] Show a service icon on first load, ignore the initial empty document, and reveal the page on first contentful paint or successful load. Offer Reload and Back to FoxSway after 12 seconds. Request the site’s dark theme in GeckoView.
+- [x] Keep the built-in player as the default. Only save account routing when selected. Recognize trusted sign-in links without forwarding arbitrary login parameters or closing the Music page.
+
 ## 5. Verify and document
 
 - [x] Run JVM tests, lint and debug builds. Update managed-device tests for GeckoView, session reuse and routing.
@@ -60,7 +67,23 @@ Goal — open the real YouTube and YouTube Music websites inside FoxSway with Mo
 
 ## Emulator results
 
-### Account tabs
+### Fullscreen interface and playback
+
+The updated ARM64 debug APK measured 116,987,135 bytes and passed Android’s APK signature verification. The debug builds and all 30 JVM tests passed. Lint reported 0 errors and 16 warnings. These measurements are for the debug build. The release numbers below are from the earlier package migration.
+
+On a disposable Android 15 x86-64 emulator without Firefox, a sign-in request on a controlled Music page opened the account chooser. Closing it kept the page available. The fullscreen test exited video with Back, opened controls with two fingers and confirmed playback stopped on FoxSway Home.
+
+The first background run failed at the Android Home keypress assertion. The isolated retry passed. With generated test audio, the GeckoView media clock advanced from 3,123 to 8,250 ms after minimizing, from 8,559 to 18,602 ms with the screen off and from 26,462 to 31,578 ms after a direct lock. Android pause and resume worked. These numbers measure the test page, not an authenticated YouTube Music track.
+
+In a separate run, signed uBlock Origin 1.78.2 blocked the local ad script while allowing the control script. Disabling the extension restored both scripts. This does not verify live in-stream ads. The website’s signed-in session remains in the selected browser, outside the built-in player.
+
+On the final dark-theme build, the generated audio advanced 5.2 seconds while minimized, 10.3 seconds with the screen off and 5.0 seconds during a direct lock. Android’s System UI showed a temporary warning during this run. The test continued after selecting Wait, including pause and resume, then stopped playback on FoxSway Home.
+
+The initial live test waited for all YouTube page resources and timed out. It now checks that GeckoView displays the correct session and an allowed URL, and that the launch overlay has cleared. This verifies navigation and screen cleanup. It cannot tell whether the entire feed is ready.
+
+The empty-document regression, three service controls tests, launcher, account return and playback tests passed on Android 15. The live run on the 2 GB software-rendered emulator reached Spotify and Music, then the emulator display stalled during YouTube. The run was interrupted without a test result for that step. The isolated retry passed on a fresh 3 GB emulator using host graphics. Spotify used WebView, Music and YouTube used GeckoView, and all three views detached on exit without showing the recovery screen. All eight final checks passed across these two runs. Low-memory physical devices still need testing.
+
+### Earlier account tab checks
 
 The debug APKs built successfully. All 28 JVM tests and 13 targeted Android tests passed. Lint reported 0 errors and 17 warnings.
 
