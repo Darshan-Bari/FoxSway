@@ -14,5 +14,5 @@
     <string name="update_filters">Update filters</string>
     <string name="updating_filters">Updating…</string>
     <string name="filters_updated">All three lists updated and activated.</string>
-    <string name="about_blurb">Tap with two fingers on a service for Home, Refresh and Accounts. Sign-in stays in a separate account tab. YouTube and YouTube Music share FoxSway’s built-in player settings.</string>
+    <string name="about_blurb">Tap with two fingers on a service for Home, Refresh and Accounts. YouTube and Music share the built-in profile. Sign-ins in a separate browser tab stay in that browser.</string>
 </resources>

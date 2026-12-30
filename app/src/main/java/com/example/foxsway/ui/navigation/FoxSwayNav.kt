@@ -22,6 +22,7 @@ import com.example.foxsway.engine.MediaSessionBridge
 import com.example.foxsway.engine.openAccountTab
 import com.example.foxsway.engine.openService
 import com.example.foxsway.ui.components.AccountDialog
+import com.example.foxsway.ui.components.YouTubeAccountDialog
 import com.example.foxsway.model.MusicService
 import com.example.foxsway.model.OpenMode
 import com.example.foxsway.ui.components.FoxSwayBottomBar
@@ -57,6 +58,9 @@ fun FoxSwayNavHost(
     var failedService by remember { mutableStateOf<MusicService?>(null) }
     var accountService by rememberSaveable { mutableStateOf<MusicService?>(null) }
     var browserFailed by rememberSaveable { mutableStateOf(false) }
+    var preferBrowser by rememberSaveable { mutableStateOf(false) }
+    // Never restore an interrupted sign-in from saved instance state.
+    var websiteSignIn by remember { mutableStateOf<MusicService?>(null) }
     val snackbars = remember { SnackbarHostState() }
 
     DisposableEffect(owner, player) {
@@ -89,6 +93,7 @@ fun FoxSwayNavHost(
     fun showAccounts(service: MusicService) {
         accountService = service
         browserFailed = false
+        preferBrowser = false
     }
 
     fun openAccount(
@@ -127,6 +132,11 @@ fun FoxSwayNavHost(
             service = service,
             savedBrowser = library.accounts[service],
             failed = browserFailed,
+            preferBrowser = preferBrowser,
+            onInApp = {
+                accountService = null
+                websiteSignIn = service
+            },
             onService = ::showAccounts,
             onSignIn = { browser, save ->
                 openAccount(BrowserDestination(service), browser, signIn = true, saveChoice = save)
@@ -139,10 +149,34 @@ fun FoxSwayNavHost(
         )
     }
 
+    websiteSignIn?.let { service ->
+        YouTubeAccountDialog(
+            service = service,
+            onClose = { websiteSignIn = null },
+            onBrowser = {
+                websiteSignIn = null
+                showAccounts(service)
+                preferBrowser = true
+            },
+            onReturn = {
+                websiteSignIn = null
+                player.store.useBuiltInYouTube()
+                val current = entry?.arguments?.getString("serviceId")
+                val engine = (context.applicationContext as FoxSwayApplication).runningEngine
+                engine?.accountChanged()
+                if (current != service.id) {
+                    if (route == Routes.BROWSER) nav.popBackStack(Routes.HOME, inclusive = false)
+                    launch(service, OpenMode.EMBEDDED)
+                }
+            },
+        )
+    }
+
     ExtensionConsent((context.applicationContext as FoxSwayApplication).runningEngine?.blocker)
     LaunchedEffect(pending) {
         if (pending != null) {
             expanded = false
+            websiteSignIn = null
             failedService = null
             accountService = null
             val browser = player.store.library.value.accounts[pending.service]

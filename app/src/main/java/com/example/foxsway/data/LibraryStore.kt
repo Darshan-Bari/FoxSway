@@ -80,6 +80,11 @@ class LibraryStore(context: Context) {
     fun useAccountBrowser(service: MusicService, browser: String?) = update {
         it.copy(accounts = it.accounts.select(service, browser))
     }
+    fun useBuiltInYouTube() = update {
+        it.copy(accounts = it.accounts.copy(youtube = null))
+            .prefer(MusicService.YOUTUBE, OpenMode.EMBEDDED)
+            .prefer(MusicService.YOUTUBE_MUSIC, OpenMode.EMBEDDED)
+    }
     fun clearRecent() = update { it.copy(recent = emptyList()) }
     fun prefer(service: MusicService, mode: OpenMode) = update { it.prefer(service, mode) }
 

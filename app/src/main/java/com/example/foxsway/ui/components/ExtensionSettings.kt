@@ -42,11 +42,33 @@ fun ExtensionSettings(app: FoxSwayApplication) {
     val manager = engine?.blocker
     var removing by remember { mutableStateOf(false) }
     var clearing by remember { mutableStateOf(false) }
+    var confirmingSignOut by remember { mutableStateOf(false) }
     var cacheMessage by remember { mutableStateOf<String?>(null) }
     if (manager == null) {
         Text(stringResource(R.string.gecko_unavailable, stringResource(R.string.app_name)))
         return
     }
+    if (confirmingSignOut) AlertDialog(
+        onDismissRequest = { confirmingSignOut = false },
+        title = { Text("Clear YouTube sign-in?") },
+        text = { Text("Deletes cookies for the built-in player, including YouTube and Music. This keeps uBlock Origin, Spotify and separate browser tabs unchanged.") },
+        confirmButton = {
+            TextButton(onClick = {
+                confirmingSignOut = false
+                clearing = true
+                cacheMessage = null
+                engine.clearPlayerCookies().accept({
+                    engine.accountChanged()
+                    cacheMessage = "Player cookies cleared."
+                    clearing = false
+                }, {
+                    cacheMessage = "Couldn’t clear cookies. Try again."
+                    clearing = false
+                })
+            }) { Text("Clear cookies") }
+        },
+        dismissButton = { TextButton(onClick = { confirmingSignOut = false }) { Text("Cancel") } },
+    )
     if (removing) AlertDialog(
         onDismissRequest = { removing = false },
         title = { Text("Remove uBlock Origin?") },
@@ -97,6 +119,9 @@ fun ExtensionSettings(app: FoxSwayApplication) {
                 clearing = false
             })
         }) { Text(if (clearing) "Clearing…" else "Clear browser cache") }
+        OutlinedButton(enabled = !clearing, onClick = { confirmingSignOut = true }) {
+            Text("Clear YouTube sign-in")
+        }
         cacheMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
     }
 }

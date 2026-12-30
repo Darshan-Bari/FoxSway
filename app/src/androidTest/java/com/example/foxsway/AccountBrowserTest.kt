@@ -54,8 +54,16 @@ class AccountBrowserTest {
         val original = store.library.value.accounts
         compose.onNodeWithText("Accounts").performClick()
         compose.onNodeWithText("Sign in to YouTube").assertIsDisplayed()
+        compose.onNodeWithText("In FoxSway").performClick()
+        compose.onNodeWithText("Sign in to YouTube").assertIsEnabled()
+        compose.onNodeWithText("Browser tab").performClick()
+        if (compose.activity.accountBrowsers().isEmpty()) {
+            compose.onNodeWithText("Sign in to YouTube").assertIsNotEnabled()
+        }
         compose.onNodeWithText("Music").performClick()
         compose.onNodeWithText("Sign in to YouTube Music").assertIsDisplayed()
+        compose.onNodeWithText("In FoxSway").performClick()
+        compose.onNodeWithText("Sign in to YouTube Music").assertIsEnabled()
         compose.onNode(hasText("Spotify") and hasAnyAncestor(isDialog())).performClick()
         compose.onNodeWithText("Continue with Google", substring = true).performScrollTo().assertIsDisplayed()
         val signIn = compose.onNodeWithText("Sign in to Spotify")

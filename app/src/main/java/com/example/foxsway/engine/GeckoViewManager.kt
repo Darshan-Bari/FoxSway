@@ -105,6 +105,17 @@ class GeckoViewManager(context: Context) {
         }
     }
 
+    /** Refresh the visible site. Discard detached pages so they cannot show stale account data. */
+    internal fun accountChanged() {
+        closeInactive()
+        active?.let { tab ->
+            if (tab.session.isOpen && tab.failure == null) tab.session.reload()
+        }
+    }
+
+    internal fun clearPlayerCookies(): GeckoResult<Void> =
+        runtime.storageController.clearData(StorageController.ClearFlags.COOKIES)
+
     fun clearCache(): GeckoResult<Void> =
         runtime.storageController.clearData(StorageController.ClearFlags.ALL_CACHES)
 }
