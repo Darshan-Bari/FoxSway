@@ -6,14 +6,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SignInNavigationTest {
-    @Test fun providerSignInPagesCanOnlyOfferAnAccountTab() {
+    @Test fun onlyOfferSignInInTheProtectedWindow() {
         for ((service, url) in listOf(
             YOUTUBE to "https://m.youtube.com/signin?next=untrusted",
             YOUTUBE_MUSIC to "https://music.youtube.com/signin",
             YOUTUBE_MUSIC to "https://www.youtube.com/signin?next=music",
             YOUTUBE to "https://accounts.google.com/ServiceLogin",
-            SPOTIFY to "https://accounts.spotify.com/en/login",
-            SPOTIFY to "https://open.spotify.com/login",
         )) {
             assertTrue(service.isAccountPage(url))
             assertFalse(service.allowsPage(url))
@@ -25,7 +23,7 @@ class SignInNavigationTest {
             "https://accounts.google.com.evil.example/login", "https://accounts.google.com:81/",
             "http://accounts.google.com/", "https://www.youtube.com@evil.example/signin",
             "https://evil.example@accounts.google.com/", "https://www.youtube.com/watch?v=abcdef",
-            "https://accounts.spotify.com/", "https://www.youtube.com/redirect?q=signin",
+            "https://accounts.example.com/", "https://www.youtube.com/redirect?q=signin",
             "invalid url", "javascript:alert(1)",
         )) assertFalse(url, YOUTUBE.isAccountPage(url))
     }

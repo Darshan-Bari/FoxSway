@@ -4,7 +4,6 @@ import com.example.foxsway.engine.Playback
 import com.example.foxsway.model.Bookmark
 import com.example.foxsway.model.Library
 import com.example.foxsway.model.MusicService
-import com.example.foxsway.model.OpenMode
 import com.example.foxsway.model.Track
 import com.example.foxsway.model.playbackTime
 import org.junit.Assert.*
@@ -13,7 +12,7 @@ import org.junit.Test
 class LibraryTest {
     private val a = Track("content://picker/document/1", "One")
     private val b = Track("content://picker/document/2", "Two")
-    private val spotify = MusicService.SPOTIFY
+    private val youtube = MusicService.YOUTUBE
     private val library = Library().add(listOf(a, b))
 
     @Test fun repeatedImportUpdatesNamesWithoutDuplicatingOrReorderingTracks() {
@@ -31,38 +30,35 @@ class LibraryTest {
     }
 
     @Test fun favoritesWorkForTracksAndServicesAndIgnoreUnknownIds() {
-        val saved = library.toggleFavorite(spotify.id).toggleFavorite(b.uri).toggleFavorite("missing")
-        assertEquals(setOf(spotify.id, b.uri), saved.favorites)
-        assertEquals(setOf(spotify.id), saved.toggleFavorite(b.uri).favorites)
+        val saved = library.toggleFavorite(youtube.id).toggleFavorite(b.uri).toggleFavorite("missing")
+        assertEquals(setOf(youtube.id, b.uri), saved.favorites)
+        assertEquals(setOf(youtube.id), saved.toggleFavorite(b.uri).favorites)
     }
 
     @Test fun removingOneTrackAlsoClearsItsHistoryAndFavorite() {
-        val result = library.toggleFavorite(a.uri).toggleFavorite(spotify.id)
+        val result = library.toggleFavorite(a.uri).toggleFavorite(youtube.id)
             .opened(a.uri).opened(b.uri).remove(a.uri)
         assertEquals(listOf(b), result.tracks)
         assertEquals(listOf(b.uri), result.recent)
-        assertEquals(setOf(spotify.id), result.favorites)
+        assertEquals(setOf(youtube.id), result.favorites)
     }
 
     @Test fun historyIsUniqueMostRecentFirstAndBounded() {
         val tracks = List(28) { Track("content://picker/file/$it", "Track $it") }
         var result = Library().add(tracks)
         tracks.forEach { result = result.opened(it.uri) }
-        result = result.opened(spotify.id).opened(tracks.last().uri).opened("unknown")
+        result = result.opened(youtube.id).opened(tracks.last().uri).opened("unknown")
         assertEquals(20, result.recent.size)
         assertEquals(result.recent.distinct(), result.recent)
         assertEquals(tracks.last().uri, result.recent[0])
-        assertEquals(spotify.id, result.recent[1])
+        assertEquals(youtube.id, result.recent[1])
         assertFalse(result.recent.contains(tracks.first().uri))
     }
 
-    @Test fun defaultDestinationsAreIndependentOfRecentVisits() {
-        val selected = library.prefer(spotify, OpenMode.BROWSER)
-            .prefer(MusicService.YOUTUBE_MUSIC, OpenMode.APP)
-            .opened(spotify.id)
-        assertEquals(OpenMode.BROWSER, selected.preferred(spotify))
-        assertEquals(OpenMode.APP, selected.preferred(MusicService.YOUTUBE_MUSIC))
-        assertEquals(OpenMode.EMBEDDED, selected.preferred(MusicService.YOUTUBE))
+    @Test fun removedServicesCannotReenterHistoryOrFavorites() {
+        val current = library.opened(youtube.id).toggleFavorite(MusicService.YOUTUBE_MUSIC.id)
+        assertEquals(current, current.opened("spotify").toggleFavorite("spotify"))
+        assertEquals(listOf(youtube.id), current.recent)
     }
 
     @Test fun resumeOnlyUsesTheMatchingTrackAndNonNegativePosition() {

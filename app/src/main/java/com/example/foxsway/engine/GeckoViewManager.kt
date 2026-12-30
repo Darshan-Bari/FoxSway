@@ -55,7 +55,6 @@ class GeckoViewManager(context: Context) {
         get() = active?.let { it.fullscreen && it.playing && it.failure == null } == true
 
     fun tab(service: MusicService): SiteTab {
-        require(service.usesGecko)
         return tabs.getOrPut(service) { SiteTab(service, ::mediaChanged) }
     }
 

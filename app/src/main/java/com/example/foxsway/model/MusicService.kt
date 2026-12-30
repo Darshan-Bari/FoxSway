@@ -6,17 +6,11 @@ import java.net.URISyntaxException
 enum class MusicService(
     val id: String,
     val displayName: String,
-    val appPackage: String,
     val host: String,
-    val accentColor: Long,
     private vararg val alternateHosts: String,
 ) {
-    SPOTIFY("spotify", "Spotify", "com.spotify.music", "open.spotify.com", 0xFF1DB954),
-    YOUTUBE_MUSIC("youtube_music", "YouTube Music", "com.google.android.apps.youtube.music", "music.youtube.com", 0xFFFF0000),
-    YOUTUBE("youtube", "YouTube", "com.google.android.youtube", "www.youtube.com", 0xFFFF0000, "youtube.com", "m.youtube.com");
-
-    val usesGecko: Boolean get() = this == YOUTUBE || this == YOUTUBE_MUSIC
-    val initialMode: OpenMode get() = if (usesGecko) OpenMode.EMBEDDED else OpenMode.APP
+    YOUTUBE("youtube", "YouTube", "www.youtube.com", "youtube.com", "m.youtube.com"),
+    YOUTUBE_MUSIC("youtube_music", "YouTube Music", "music.youtube.com");
 
     val url: String get() = "https://$host/"
 
@@ -34,7 +28,7 @@ enum class MusicService(
         }
     }
 
-    // Main-frame navigation in GeckoView and Android WebView.
+    // Account pages are handled in the protected sign-in window.
     fun allowsPage(url: String): Boolean {
         val uri = trustedHttps(url) ?: return false
         return acceptsHost(uri.host.lowercase()) && uri.path.split('/').none { it.lowercase() in authPaths }
@@ -45,9 +39,7 @@ enum class MusicService(
         val uri = trustedHttps(url) ?: return false
         val destination = uri.host.lowercase()
         if (destination == "accounts.google.com") return true
-        if (this == SPOTIFY && destination == "accounts.spotify.com") return true
-        val knownSite = if (usesGecko) YOUTUBE.acceptsHost(destination) || YOUTUBE_MUSIC.acceptsHost(destination)
-            else acceptsHost(destination)
+        val knownSite = entries.any { it.acceptsHost(destination) }
         return knownSite && uri.path.trimStart('/').substringBefore('/').lowercase() in authPaths
     }
 

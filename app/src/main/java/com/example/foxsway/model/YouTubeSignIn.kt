@@ -5,9 +5,7 @@ import java.net.URISyntaxException
 
 /** Only the first-party YouTube website flow. No app OAuth requests or incoming redirect URLs. */
 internal class YouTubeSignIn(val service: MusicService) {
-    init { require(service.usesGecko) }
-
-    val startUrl = requireNotNull(BrowserDestination(service).accountUrl(signIn = true))
+    val startUrl = "${service.url}signin?next=%2F"
 
     enum class Page { GOOGLE, YOUTUBE, RETURN }
     data class Location(val host: String, val page: Page)

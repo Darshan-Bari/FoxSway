@@ -6,7 +6,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -15,20 +14,16 @@ import androidx.navigation.compose.*
 import androidx.navigation.navArgument
 import android.net.Uri
 import com.example.foxsway.FoxSwayApplication
-import com.example.foxsway.R
 import com.example.foxsway.model.BrowserDestination
 import com.example.foxsway.ui.components.ExtensionConsent
 import com.example.foxsway.engine.MediaSessionBridge
-import com.example.foxsway.engine.openAccountTab
-import com.example.foxsway.engine.openService
 import com.example.foxsway.ui.components.AccountDialog
 import com.example.foxsway.ui.components.YouTubeAccountDialog
 import com.example.foxsway.model.MusicService
-import com.example.foxsway.model.OpenMode
 import com.example.foxsway.ui.components.FoxSwayBottomBar
 import com.example.foxsway.ui.components.MiniPlayer
 import com.example.foxsway.ui.components.NowPlaying
-import com.example.foxsway.ui.screens.BrowserScreen
+import com.example.foxsway.ui.screens.GeckoScreen
 import com.example.foxsway.ui.screens.HomeScreen
 import com.example.foxsway.ui.screens.LibraryScreen
 import com.example.foxsway.ui.screens.SettingsScreen
@@ -55,10 +50,7 @@ fun FoxSwayNavHost(
     val owner = LocalLifecycleOwner.current
     val context = LocalContext.current
     var expanded by rememberSaveable { mutableStateOf(false) }
-    var failedService by remember { mutableStateOf<MusicService?>(null) }
-    var accountService by rememberSaveable { mutableStateOf<MusicService?>(null) }
-    var browserFailed by rememberSaveable { mutableStateOf(false) }
-    var preferBrowser by rememberSaveable { mutableStateOf(false) }
+    var accountService by remember { mutableStateOf<MusicService?>(null) }
     // Never restore an interrupted sign-in from saved instance state.
     var websiteSignIn by remember { mutableStateOf<MusicService?>(null) }
     val snackbars = remember { SnackbarHostState() }
@@ -79,71 +71,19 @@ fun FoxSwayNavHost(
         }
     }
 
-    fun launch(service: MusicService, mode: OpenMode) {
-        if (mode == OpenMode.EMBEDDED) {
-            nav.navigate(Routes.browser(service.id)) { launchSingleTop = true }
-        } else if (!context.openService(service, browserOnly = mode == OpenMode.BROWSER)) {
-            failedService = service
-            return
-        }
+    fun launch(service: MusicService) {
+        nav.navigate(Routes.browser(service.id)) { launchSingleTop = true }
         player.pause()
         player.store.opened(service.id)
-    }
-
-    fun showAccounts(service: MusicService) {
-        accountService = service
-        browserFailed = false
-        preferBrowser = false
-    }
-
-    fun openAccount(
-        destination: BrowserDestination,
-        browser: String,
-        signIn: Boolean = false,
-        saveChoice: Boolean = false,
-    ) {
-        val service = destination.service
-        if (!context.openAccountTab(destination, browser, signIn)) {
-            accountService = service
-            browserFailed = true
-            return
-        }
-        // Opening a tab cannot confirm a login. Only persist an explicit routing preference.
-        if (saveChoice) player.store.useAccountBrowser(service, browser)
-        accountService = null
-        if (route == Routes.BROWSER) {
-            (context.applicationContext as FoxSwayApplication).runningEngine?.playbackTab?.pause()
-            if (!signIn || saveChoice) nav.popBackStack(Routes.HOME, inclusive = false)
-        }
-        player.pause()
-        player.store.opened(service.id)
-    }
-
-    fun launchDefault(service: MusicService) {
-        val library = player.store.library.value
-        val browser = library.accounts[service]
-        if (browser != null) openAccount(BrowserDestination(service), browser)
-        else launch(service, library.preferred(service))
     }
 
     accountService?.let { service ->
-        val library by player.store.library.collectAsState()
         AccountDialog(
             service = service,
-            savedBrowser = library.accounts[service],
-            failed = browserFailed,
-            preferBrowser = preferBrowser,
-            onInApp = {
+            onService = { accountService = it },
+            onSignIn = {
                 accountService = null
                 websiteSignIn = service
-            },
-            onService = ::showAccounts,
-            onSignIn = { browser, save ->
-                openAccount(BrowserDestination(service), browser, signIn = true, saveChoice = save)
-            },
-            onRestore = {
-                player.store.useAccountBrowser(service, null)
-                accountService = null
             },
             onDismiss = { accountService = null },
         )
@@ -153,20 +93,14 @@ fun FoxSwayNavHost(
         YouTubeAccountDialog(
             service = service,
             onClose = { websiteSignIn = null },
-            onBrowser = {
-                websiteSignIn = null
-                showAccounts(service)
-                preferBrowser = true
-            },
             onReturn = {
                 websiteSignIn = null
-                player.store.useBuiltInYouTube()
                 val current = entry?.arguments?.getString("serviceId")
                 val engine = (context.applicationContext as FoxSwayApplication).runningEngine
                 engine?.accountChanged()
                 if (current != service.id) {
                     if (route == Routes.BROWSER) nav.popBackStack(Routes.HOME, inclusive = false)
-                    launch(service, OpenMode.EMBEDDED)
+                    launch(service)
                 }
             },
         )
@@ -177,14 +111,7 @@ fun FoxSwayNavHost(
         if (pending != null) {
             expanded = false
             websiteSignIn = null
-            failedService = null
             accountService = null
-            val browser = player.store.library.value.accounts[pending.service]
-            if (browser != null) {
-                openAccount(pending, browser)
-                onHandled()
-                return@LaunchedEffect
-            }
             player.pause()
             val url = pending.url?.let { "?url=" + Uri.encode(it) }.orEmpty()
             nav.navigate(Routes.browser(pending.service.id) + url) {
@@ -194,21 +121,6 @@ fun FoxSwayNavHost(
             player.store.opened(pending.service.id)
             onHandled()
         }
-    }
-
-    failedService?.let { service ->
-        AlertDialog(
-            onDismissRequest = { failedService = null },
-            title = { Text("Couldn’t open ${service.displayName}") },
-            text = { Text("No compatible app or browser is available. You can try the built-in browser instead.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    failedService = null
-                    launch(service, OpenMode.EMBEDDED)
-                }) { Text(stringResource(R.string.browse_in_app, stringResource(R.string.app_name))) }
-            },
-            dismissButton = { TextButton(onClick = { failedService = null }) { Text("Cancel") } },
-        )
     }
 
     Scaffold(
@@ -247,18 +159,16 @@ fun FoxSwayNavHost(
                     library = library,
                     bottomInset = insets.calculateBottomPadding(),
                     onOpen = ::launch,
-                    onOpenDefault = ::launchDefault,
-                    onAccounts = ::showAccounts,
+                    onAccounts = { accountService = it },
                     onSettings = { nav.navigate(Routes.SETTINGS) { launchSingleTop = true } },
                     onFavorite = player.store::toggleFavorite,
-                    onPrefer = player.store::prefer,
                 )
             }
             composable(Routes.LIBRARY) {
                 LibraryScreen(
                     player = player,
                     bottomInset = insets.calculateBottomPadding(),
-                    openService = ::launchDefault,
+                    openService = ::launch,
                     showPlayer = { expanded = true },
                 )
             }
@@ -270,12 +180,17 @@ fun FoxSwayNavHost(
                 ),
             ) { backStack ->
                 val id = backStack.arguments?.getString("serviceId") ?: return@composable
-                val service = MusicService.findById(id) ?: return@composable
-                BrowserScreen(
+                val service = MusicService.findById(id)
+                if (service == null) {
+                    // An upgraded app may restore a destination that is no longer available.
+                    LaunchedEffect(id) { nav.popBackStack(Routes.HOME, inclusive = false) }
+                    return@composable
+                }
+                GeckoScreen(
                     service = service,
                     initialUrl = backStack.arguments?.getString("url"),
                     onClose = { nav.popBackStack() },
-                    onAccounts = { showAccounts(service) },
+                    onAccounts = { accountService = service },
                     onHome = { nav.popBackStack(Routes.HOME, inclusive = false) },
                 )
             }

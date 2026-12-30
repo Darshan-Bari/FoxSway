@@ -63,11 +63,14 @@ class HomeNavigationTest {
         }
     }
 
-    @Test fun serviceMenuOffersBrowserAndEmbeddedChoices() {
-        compose.onNodeWithContentDescription("More ways to open Spotify")
-            .performScrollTo().performClick()
-        compose.onNodeWithText("Open in browser").assertIsDisplayed()
-        compose.onNodeWithText("Browse in FoxSway").assertIsDisplayed()
+    @Test fun serviceMenuOffersInAppSignInOnly() {
+        compose.onNodeWithContentDescription("YouTube Music options").performScrollTo().performClick()
+        compose.onNodeWithText("Open in browser").assertDoesNotExist()
+        compose.onNodeWithText("Set default").assertDoesNotExist()
+        compose.onNodeWithText("Sign in with Google").performClick()
+        compose.onNodeWithText("Sign in to YouTube Music").assertIsDisplayed()
+        compose.onNodeWithText("Browser tab").assertDoesNotExist()
+        compose.onNodeWithText("Close").performClick()
     }
 
     @Test fun libraryHasPickerAndSeparateFavoritesAndRecentViews() {
@@ -77,23 +80,26 @@ class HomeNavigationTest {
         compose.onNodeWithText("Recent").performScrollTo().performClick()
         compose.onNodeWithText("Tracks").performScrollTo().performClick()
         compose.onNodeWithText("Home").performClick()
-        compose.onNodeWithText("Spotify").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("YouTube").performScrollTo().assertIsDisplayed()
     }
 
-    @Test fun serviceDefaultsOfferAllThreeDestinations() {
-        compose.onNodeWithContentDescription("More ways to open Spotify")
-            .performScrollTo().performClick()
-        compose.onNodeWithText("Set default").performScrollTo().performClick()
-        compose.onNodeWithText("Open Spotify with").assertIsDisplayed()
-        compose.onNodeWithText("Browser").assertIsDisplayed()
-        compose.onNodeWithText("Cancel").performClick()
+    @Test fun onlyTheTwoYouTubeServicesAreAvailable() {
+        compose.onNodeWithText("YouTube").assertIsDisplayed()
+        compose.onNodeWithText("YouTube Music").assertIsDisplayed()
+        compose.onNodeWithText("Spotify").assertDoesNotExist()
+        compose.onNodeWithText("Accounts").performClick()
+        compose.onNodeWithText("Sign in to YouTube").assertIsDisplayed()
+        compose.onNodeWithText("Music").performClick()
+        compose.onNodeWithText("Sign in to YouTube Music").assertIsDisplayed()
+        compose.onNodeWithText("Browser options").assertDoesNotExist()
+        compose.onNodeWithText("Close").performClick()
     }
 
     @Test fun filterControlsAreReachableAndBackReturnsHome() {
         compose.onNodeWithText("Settings").performClick()
         compose.onNodeWithText("uBlock Origin").assertIsDisplayed()
-        compose.onNodeWithText("Clear browser cache").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Update filters").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Clear player cache").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Clear YouTube sign-in").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("YouTube Music").performScrollTo().assertIsDisplayed()
     }

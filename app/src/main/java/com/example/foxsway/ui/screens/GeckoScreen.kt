@@ -27,7 +27,7 @@ internal fun GeckoScreen(
     onClose: () -> Unit,
     onHome: () -> Unit,
     onAccounts: () -> Unit,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val application = context.applicationContext as FoxSwayApplication
@@ -49,7 +49,7 @@ internal fun GeckoScreen(
                     first = false
                 } catch (_: RuntimeException) {
                     engine.deactivate(tab)
-                    startupError = "Couldn’t open the browser. Try again or open the site externally."
+                    startupError = "Couldn’t start the player. Try again."
                 }
             }
             override fun onStop(owner: LifecycleOwner) = engine.background(tab)

@@ -12,7 +12,6 @@ class YouTubeSignInTest {
     @Test fun fixedFirstPartyEntryPoints() {
         assertEquals("https://music.youtube.com/signin?next=%2F", flow.startUrl)
         assertEquals("https://www.youtube.com/signin?next=%2F", YouTubeSignIn(YOUTUBE).startUrl)
-        assertThrows(IllegalArgumentException::class.java) { YouTubeSignIn(SPOTIFY) }
     }
 
     @Test fun firstPartyPagesOnlyExposeTheOriginAndReturnToTheSite() {
@@ -34,7 +33,7 @@ class YouTubeSignInTest {
             "https://accounts.google.com.evil.example/ServiceLogin", "https://evil.example@accounts.google.com/signin",
             "https://accounts.google.com@evil.example/signin", "http://accounts.google.com/ServiceLogin",
             "https://accounts.google.com:8443/signin", "javascript:alert(1)", "about:blank", "bad url",
-            "https://accounts.spotify.com/login", "https://www.youtube.com/redirect?q=bad",
+            "https://example.org/login", "https://www.youtube.com/redirect?q=bad",
             "https://music.youtube.com/watch?v=abc", "https://accounts.google.com/",
         ).forEach { assertNull(it, flow.location(it)) }
     }

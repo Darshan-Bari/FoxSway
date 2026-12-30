@@ -35,7 +35,6 @@ import com.example.foxsway.engine.MediaSessionBridge
 import com.example.foxsway.model.MusicService
 import com.example.foxsway.model.Track
 import com.example.foxsway.ui.theme.*
-import com.example.foxsway.ui.components.label
 import com.example.foxsway.ui.components.logo
 
 private enum class LibraryTab(val title: String) { TRACKS("Tracks"), FAVORITES("Favorites"), RECENT("Recent") }
@@ -194,8 +193,7 @@ fun LibraryScreen(
                         Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
                         Text(
                             text = when {
-                                service != null && library.accounts[service] != null -> "Account tab"
-                                service != null -> library.preferred(service).label
+                                service != null -> "Open in FoxSway"
                                 current && playback.error -> "Tap to retry"
                                 current && playback.playing -> "Now playing"
                                 current -> "Tap to resume"

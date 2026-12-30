@@ -29,7 +29,6 @@ import com.example.foxsway.FoxSwayApplication
 import com.example.foxsway.R
 import com.example.foxsway.model.Library
 import com.example.foxsway.model.MusicService
-import com.example.foxsway.model.OpenMode
 import com.example.foxsway.ui.components.ServiceCard
 import com.example.foxsway.ui.theme.FoxOrange
 import com.example.foxsway.ui.theme.TextSecondary
@@ -40,12 +39,10 @@ private val HomeBackground = Color(0xFF0D0D10)
 fun HomeScreen(
     library: Library,
     bottomInset: Dp,
-    onOpen: (MusicService, OpenMode) -> Unit,
-    onOpenDefault: (MusicService) -> Unit,
+    onOpen: (MusicService) -> Unit,
     onAccounts: (MusicService) -> Unit,
     onSettings: () -> Unit,
     onFavorite: (String) -> Unit,
-    onPrefer: (MusicService, OpenMode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -62,17 +59,13 @@ fun HomeScreen(
         ) {
             Text("Services", Modifier.padding(bottom = 2.dp),
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            listOf(MusicService.YOUTUBE, MusicService.YOUTUBE_MUSIC, MusicService.SPOTIFY).forEach { service ->
+            MusicService.entries.forEach { service ->
                 ServiceCard(
                     service = service,
-                    preferred = library.preferred(service),
-                    accountMode = library.accounts[service] != null,
-                    onOpenDefault = { onOpenDefault(service) },
+                    onOpen = { onOpen(service) },
                     onAccounts = { onAccounts(service) },
                     favorite = service.id in library.favorites,
-                    onOpen = { onOpen(service, it) },
                     onFavorite = { onFavorite(service.id) },
-                    onPrefer = { onPrefer(service, it) },
                 )
             }
             ProtectionRow(onSettings)

@@ -1,21 +1,19 @@
 package com.example.foxsway
 
 import com.example.foxsway.model.BrowserDestination
-import com.example.foxsway.model.Library
 import com.example.foxsway.model.MusicService
-import com.example.foxsway.model.OpenMode
 import org.junit.Assert.*
 import org.junit.Test
 
 class BrowserDestinationTest {
-    @Test fun onlyYouTubeServicesDefaultToGecko() {
-        val initial = Library()
-        assertEquals(OpenMode.EMBEDDED, initial.preferred(MusicService.YOUTUBE))
-        assertEquals(OpenMode.EMBEDDED, initial.preferred(MusicService.YOUTUBE_MUSIC))
-        assertEquals(OpenMode.APP, initial.preferred(MusicService.SPOTIFY))
-        val custom = initial.prefer(MusicService.YOUTUBE, OpenMode.BROWSER)
-        assertEquals(OpenMode.BROWSER, custom.preferred(MusicService.YOUTUBE))
-        assertEquals(OpenMode.EMBEDDED, custom.preferred(MusicService.YOUTUBE_MUSIC))
+    @Test fun sharedUrlsCannotStartSignInOrRedirectToOtherApps() {
+        for (url in listOf(
+            "https://www.youtube.com/signin?next=%2F",
+            "https://accounts.google.com/ServiceLogin",
+            "https://music.youtube.com/signin?next=https%3A%2F%2Fexample.com",
+            "https://www.youtube.com@evil.example/watch?v=abcdefghijk",
+            "intent://www.youtube.com/watch?v=abcdefghijk",
+        )) assertNull(BrowserDestination.shared(url))
     }
 
     @Test fun normalizesPublicLinksAndRemovesTrackingData() {

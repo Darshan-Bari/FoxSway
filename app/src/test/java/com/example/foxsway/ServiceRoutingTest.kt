@@ -1,18 +1,15 @@
 package com.example.foxsway
 
-import com.example.foxsway.engine.LaunchTarget
-import com.example.foxsway.engine.launchWithFallback
 import com.example.foxsway.model.MusicService
 import org.junit.Assert.*
 import org.junit.Test
 
 class ServiceRoutingTest {
     @Test fun allCardsResolveToTrustedServicePages() {
-        assertEquals(3, MusicService.entries.size)
+        assertEquals(listOf("youtube", "youtube_music"), MusicService.entries.map { it.id })
         for (service in MusicService.entries) {
             assertSame(service, MusicService.findById(service.id))
             assertTrue(service.allowsPage(service.url))
-            assertTrue(service.appPackage.isNotBlank())
         }
         assertNull(MusicService.findById("missing"))
     }
@@ -28,20 +25,11 @@ class ServiceRoutingTest {
             "https://www.youtube.com/%73ignin", "https://music.youtube.com/",
             "intent://www.youtube.com/", "javascript:void(0)", "file:///x", "not a URL",
         )) assertFalse(url, youtube.allowsPage(url))
-        assertFalse(MusicService.SPOTIFY.allowsPage("https://open.spotify.com/login"))
     }
 
-    @Test fun stopsAfterFirstCompatibleHandler() {
-        for (target in LaunchTarget.entries) {
-            val attempts = mutableListOf<LaunchTarget>()
-            assertTrue(launchWithFallback(false) { attempts.add(it); it == target })
-            assertEquals(LaunchTarget.entries.take(target.ordinal + 1), attempts)
-        }
-    }
-
-    @Test fun browserChoiceSkipsProviderAndReportsFailure() {
-        val attempts = mutableListOf<LaunchTarget>()
-        assertFalse(launchWithFallback(true) { attempts.add(it); false })
-        assertEquals(listOf(LaunchTarget.CUSTOM_TAB, LaunchTarget.SYSTEM), attempts)
+    @Test fun servicesRejectTheOtherPlayersPages() {
+        assertFalse(MusicService.YOUTUBE.allowsPage(MusicService.YOUTUBE_MUSIC.url))
+        assertFalse(MusicService.YOUTUBE_MUSIC.allowsPage(MusicService.YOUTUBE.url))
+        assertNull(MusicService.findById("spotify"))
     }
 }

@@ -54,7 +54,7 @@ internal class YouTubeAccountTab(private val flow: YouTubeSignIn) :
         if (request.target == GeckoSession.NavigationDelegate.TARGET_WINDOW_NEW ||
             flow.location(request.uri) == null
         ) {
-            error = "This step needs a separate browser. You can still use FoxSway signed out."
+            error = "This step isn’t supported inside FoxSway. You can close sign-in and keep using the player."
             return GeckoResult.deny()
         }
         return GeckoResult.allow()

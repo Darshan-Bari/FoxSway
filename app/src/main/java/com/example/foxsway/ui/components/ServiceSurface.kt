@@ -2,7 +2,6 @@ package com.example.foxsway.ui.components
 
 import android.app.Activity
 import android.view.KeyEvent
-import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Refresh
@@ -38,7 +36,6 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.example.foxsway.data.AppPreferences
-import com.example.foxsway.engine.openService
 import com.example.foxsway.model.MusicService
 import com.example.foxsway.ui.theme.AmoledBlack
 import com.example.foxsway.ui.theme.FoxOrange
@@ -109,11 +106,6 @@ internal fun ServiceSurface(
     fun openMenu() {
         prefs.menuHintSeen = true
         menu = true
-    }
-    fun external() {
-        if (!context.openService(service, browserOnly = true)) {
-            Toast.makeText(context, "No browser is available.", Toast.LENGTH_LONG).show()
-        }
     }
 
     val controls = if (immersive || failure != null) Modifier else Modifier
@@ -187,7 +179,6 @@ internal fun ServiceSurface(
                 Text(failure, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
                 Button(onClick = onRetry) { Text("Retry") }
                 OutlinedButton(onClick = onAccounts) { Text("Sign in with Google") }
-                TextButton(onClick = ::external) { Text("Open in browser") }
                 TextButton(onClick = onHome) { Text("Home") }
             }
         }
@@ -206,7 +197,6 @@ internal fun ServiceSurface(
                 ServiceAction(Icons.Filled.Home, "Home") { menu = false; onHome() }
                 ServiceAction(Icons.Filled.Refresh, "Refresh") { menu = false; onRefresh() }
                 ServiceAction(Icons.Filled.AccountCircle, "Accounts") { menu = false; onAccounts() }
-                ServiceAction(Icons.AutoMirrored.Filled.ExitToApp, "Open in browser") { menu = false; external() }
             }
         }
     }

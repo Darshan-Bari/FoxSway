@@ -22,12 +22,12 @@ import com.example.foxsway.model.MusicService
 import com.example.foxsway.model.YouTubeSignIn
 import com.example.foxsway.ui.theme.AmoledBlack
 import org.mozilla.geckoview.GeckoView
+import kotlinx.coroutines.delay
 
 @Composable
 internal fun YouTubeAccountDialog(
     service: MusicService,
     onClose: () -> Unit,
-    onBrowser: () -> Unit,
     onReturn: () -> Unit,
 ) {
     val app = LocalContext.current.applicationContext as FoxSwayApplication
@@ -43,6 +43,14 @@ internal fun YouTubeAccountDialog(
     ) {
         key(service, attempt) {
             val tab = remember { YouTubeAccountTab(YouTubeSignIn(service)) }
+            var slow by remember { mutableStateOf(false) }
+            LaunchedEffect(tab.loading) {
+                slow = false
+                if (tab.loading) {
+                    delay(15_000)
+                    slow = true
+                }
+            }
             val error = if (engine == null) "Couldn’t start FoxSway." else tab.error
             LaunchedEffect(tab.returned) { if (tab.returned && error == null) onReturn() }
             Surface(Modifier.fillMaxSize(), color = AmoledBlack) {
@@ -56,7 +64,9 @@ internal fun YouTubeAccountDialog(
                                 style = MaterialTheme.typography.titleSmall)
                             Text("In FoxSway", style = MaterialTheme.typography.labelSmall)
                         }
-                        TextButton(onClick = onBrowser) { Text("Browser options") }
+                        if (slow && tab.loading && error == null) {
+                            TextButton(onClick = { attempt++ }) { Text("Restart") }
+                        }
                     }
                     if (error == null && engine != null && !tab.returned) {
                         Box(Modifier.fillMaxSize()) {
@@ -79,7 +89,7 @@ internal fun YouTubeAccountDialog(
                         ) {
                             Text(error, textAlign = TextAlign.Center)
                             if (engine != null) Button(onClick = { attempt++ }) { Text("Retry") }
-                            OutlinedButton(onClick = onBrowser) { Text("Choose a browser") }
+                            OutlinedButton(onClick = onClose) { Text("Back to FoxSway") }
                         }
                     }
                 }

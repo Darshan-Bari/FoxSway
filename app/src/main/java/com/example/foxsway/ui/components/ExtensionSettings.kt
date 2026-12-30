@@ -51,7 +51,7 @@ fun ExtensionSettings(app: FoxSwayApplication) {
     if (confirmingSignOut) AlertDialog(
         onDismissRequest = { confirmingSignOut = false },
         title = { Text("Clear YouTube sign-in?") },
-        text = { Text("Deletes cookies for the built-in player, including YouTube and Music. This keeps uBlock Origin, Spotify and separate browser tabs unchanged.") },
+        text = { Text("Deletes cookies for the built-in player, including YouTube and Music. This keeps uBlock Origin and its settings.") },
         confirmButton = {
             TextButton(onClick = {
                 confirmingSignOut = false
@@ -106,7 +106,7 @@ fun ExtensionSettings(app: FoxSwayApplication) {
     }
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Text("Player storage", style = MaterialTheme.typography.titleMedium)
-        Text("Clear cached pages and images. This keeps your extension settings and leaves account tabs alone.",
+        Text("Clear cached pages and images without signing out or changing uBlock Origin.",
             style = MaterialTheme.typography.bodySmall, color = TextSecondary)
         OutlinedButton(enabled = !clearing, onClick = {
             clearing = true
@@ -118,7 +118,7 @@ fun ExtensionSettings(app: FoxSwayApplication) {
                 cacheMessage = "Couldn’t clear cache. Try again."
                 clearing = false
             })
-        }) { Text(if (clearing) "Clearing…" else "Clear browser cache") }
+        }) { Text(if (clearing) "Clearing…" else "Clear player cache") }
         OutlinedButton(enabled = !clearing, onClick = { confirmingSignOut = true }) {
             Text("Clear YouTube sign-in")
         }
