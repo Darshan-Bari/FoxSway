@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="320" viewBox="0 0 1440 320" role="img" aria-labelledby="title desc">
+  <title id="title">FoxSway</title>
+  <desc id="desc">The FoxSway mark beside a mountain lake at sunset. A sound wave crosses the water.</desc>
+  <defs>
+    <clipPath id="frame"><rect width="1440" height="320" rx="28"/></clipPath>
+    <radialGradient id="dusk" cx="76%" cy="72%" r="79%" gradientTransform="translate(.76 .72) scale(.66 1.21) translate(-.76 -.72)">
+      <stop stop-color="#ff9a37"/>
+      <stop offset=".23" stop-color="#f35823"/>
+      <stop offset=".48" stop-color="#8d3027"/>
+      <stop offset=".76" stop-color="#321c28"/>
+      <stop offset="1" stop-color="#100f19"/>
+    </radialGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#fff3b3"/>
+      <stop offset="1" stop-color="#ff9625"/>
+    </linearGradient>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="#e4582b"/>
+      <stop offset=".3" stop-color="#81302a"/>
+      <stop offset="1" stop-color="#1b1521"/>
+    </linearGradient>
+    <linearGradient id="shore">
+      <stop offset=".32" stop-color="#100f19"/>
+      <stop offset=".64" stop-color="#100f19" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="signal">
+      <stop stop-color="#ff702d" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#ffe797"/>
+      <stop offset="1" stop-color="#ff702d" stop-opacity="0"/>
+    </linearGradient>
+    <path id="pine" d="M0 0-3 15-1 14-6 25-3 24-9 36-5 35-12 47H12L5 35 9 36 3 24 6 25 1 14 3 15Z"/>
+    <path id="bird" d="M0 0Q7-1 10 3Q14-3 23-3Q15-1 10 7Q7 2 0 0"/>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1440" height="320" fill="url(#dusk)"/>
+    <g fill="#ffeac3" opacity=".68">
+      <circle cx="565" cy="39" r="1.1"/><circle cx="798" cy="54" r="1.6"/>
+      <circle cx="843" cy="24" r="1"/><circle cx="890" cy="79" r=".9"/>
+      <circle cx="988" cy="43" r="1.35"/><circle cx="1128" cy="31" r="1"/>
+      <circle cx="1173" cy="57" r="1.6"/><circle cx="1291" cy="26" r="1.2"/>
+      <circle cx="1362" cy="65" r="1.1"/><circle cx="697" cy="87" r=".9"/>
+    </g>
+    <circle cx="1096" cy="173" r="97" fill="#ffad38" opacity=".12"/>
+    <circle cx="1096" cy="173" r="80" fill="url(#sun)"/>
+    <path fill="#ff9953" opacity=".52" d="M790 121 909 111 936 114 1044 112 923 119 936 117ZM1094 144 1211 135 1241 136 1339 132 1224 141 1195 140ZM952 164 1066 158 1042 162 1089 161Z"/>
+    <g fill="#351c27">
+      <use href="#bird" transform="translate(926 82) rotate(-12) scale(.8)"/>
+      <use href="#bird" transform="translate(954 94) rotate(9) scale(.56)"/>
+      <use href="#bird" transform="translate(910 101) rotate(5) scale(.45)"/>
+    </g>
+    <path fill="#b84731" d="M577 211 755 109 788 135 803 131 872 170 941 133 983 160 996 153 1057 192 1104 209 1175 168 1189 173 1236 137 1292 175 1440 93V250H577Z"/>
+    <path fill="#883132" d="M475 196 690 88 846 182 892 165 917 179 931 175 984 199 1002 197 1097 232 1146 199 1184 182 1211 148 1226 146 1267 101 1298 129 1316 124 1383 163 1440 136V252H475Z"/>
+    <path fill="#f07440" d="M1267 101 1226 146 1211 148 1184 182 1221 157 1237 154 1255 130 1251 143 1264 128 1261 144 1274 121 1286 126Z"/>
+    <path fill="#512231" d="M421 149 645 172 776 128 835 162 849 157 871 179 914 201 963 214 988 211 1053 233 1118 238 1181 212 1227 202 1278 167 1302 171 1377 106 1440 91V258H421Z"/>
+    <path fill="#2b1725" d="M594 189 693 162 728 173 800 193 877 218 902 216 1001 240H1153L1247 217 1306 209 1340 188 1440 149V258H594Z"/>
+    <path fill="url(#water)" d="M736 239H1440V320H736Z"/>
+    <path fill="#ff8b44" opacity=".62" d="M951 243H1217L1111 245H998ZM1116 250H1144L1093 253H1057ZM1013 267H1156L1105 270H1052ZM1078 278H1173L1114 281H1053ZM987 286H1094L1068 288ZM1068 294H1140L1093 297H1058Z"/>
+    <path fill="none" stroke="url(#signal)" stroke-linecap="round" stroke-width="3.5"
+      d="M925 255H996 M1006 253v4 M1016 251v8 M1026 252v6 M1036 249v12 M1046 245v20 M1056 251v8 M1066 248v14 M1076 243v24 M1086 237v36 M1096 231v48 M1106 240v30 M1116 246v18 M1126 251v8 M1136 247v16 M1146 243v24 M1156 248v14 M1166 252v6 M1176 250v10 M1186 253v4 M1196 255h75"/>
+    <g fill="#100f19">
+      <path d="M0 185 638 167 816 202 864 224 924 241 957 246 871 249 912 256 929 260 843 265 938 278 1006 286 934 290 1035 313 1165 321H0Z"/>
+      <path d="M1173 320 1283 288 1219 285 1337 265 1305 257 1232 253 1271 243 1345 235 1440 195V320Z"/>
+      <use href="#pine" transform="translate(1324 206) scale(.75)"/>
+      <use href="#pine" transform="translate(1342 184) scale(1.32)"/>
+      <use href="#pine" transform="translate(1358 205) scale(.72)"/>
+      <use href="#pine" transform="translate(1374 145) scale(1.95)"/>
+      <use href="#pine" transform="translate(1398 163) scale(1.6)"/>
+      <use href="#pine" transform="translate(1423 99) scale(2.75)"/>
+      <use href="#pine" transform="translate(864 191) scale(.93)"/>
+      <use href="#pine" transform="translate(886 212) scale(.55)"/>
+      <use href="#pine" transform="translate(840 167) scale(1.23)"/>
+    </g>
+    <rect width="1440" height="320" fill="url(#shore)"/>
+  </g>
+  <!-- Outlined mark and lettering from foxsway-lockup.svg. -->
+  <g transform="translate(28 45) scale(.48)">
+    <g transform="translate(73 48) scale(0.3)">
+      <path fill="#FF721C" fill-rule="evenodd" d="M647,389 C607,305 626,203 681,128 Q685,122 692,127 Q744,163 779,216 Q797,165 829,124 Q833,119 839,125 Q887,172 907,253 C959,263 968,300 1013,303 C1051,306 1096,282 1135,286 Q1147,287 1144,301 Q1142,317 1132,336 C1092,435 886,459 883,586 C880,673 1039,708 1035,887 C1032,1059 809,1163 580,1163 C347,1163 138,1020 102,865 C25,602 282,331 535,411 C353,496 413,768 718,871 C524,807 538,654 632,528 Q592,542 554,571 Q572,475 647,389 Z"/>
+      <path fill="#E43E29" fill-rule="evenodd" d="M647,389 C607,305 626,203 681,128 Q684,124 685,125 Q695,251 737,305 Q691,339 647,389 Z M779,216 Q797,165 829,124 Q832,120 833,121 Q832,195 844,251 L806,257 Z"/>
+      <path fill="#E43E29" fill-rule="evenodd" d="M1081,293 Q1110,283 1135,286 Q1147,287 1144,301 Q1142,317 1132,336 Q1119,303 1081,293 Z"/>
+      <path fill="#E43E29" fill-rule="evenodd" d="M632,528 C538,654 524,807 718,871 C802,899 919,912 925,1005 Q929,1064 849,1109 C960,1065 1035,985 1035,887 C1028,770 920,740 857,722 C723,689 622,638 632,528 Z"/>
+      <path fill="#FFF0D6" fill-rule="evenodd" d="M1035,887 C1039,708 880,673 883,586 C886,459 1092,435 1132,336 C1130,292 1041,381 919,369 C800,358 700,429 665,499 Q724,467 807,464 C677,578 742,663 877,719 C990,766 1027,823 1035,887 Z"/>
+      <path fill="#FFF0D6" fill-rule="evenodd" d="M102,865 C25,602 282,331 535,411 C353,496 413,768 718,871 Q487,829 359,689 Q348,755 390,817 C291,790 203,708 214,627 C136,679 94,787 102,865 Z"/>
+      <path fill="#11101A" fill-rule="evenodd" d="M858,335 C913,287 942,286 965,327 Q919,309 858,335 Z"/>
+    </g>
+    <g transform="translate(500 152) scale(1.6)">
+      <path transform="translate(0 0)" fill="#FFF7E9" fill-rule="evenodd" d="M0,100 V16 Q0,0 16,0 H72 V8 Q72,21 59,21 H24 V42 H56 V51 Q56,63 44,63 H24 V100 Z"/>
+      <path transform="translate(62 0)" fill="#FFF7E9" fill-rule="evenodd" d="M41,21 C65,21 82,38 82,62 C82,85 65,102 41,102 C17,102 0,85 0,62 C0,38 17,21 41,21 Z M41,41 C30,41 23,49 23,62 C23,74 30,82 41,82 C52,82 59,74 59,62 C59,49 52,41 41,41 Z"/>
+      <path transform="translate(144 0)" fill="#FFF7E9" fill-rule="evenodd" d="M0,23 H19 Q26,23 30,30 L42,47 L54,29 Q58,23 65,23 H83 L56,60 L85,100 H65 Q58,100 54,94 L41,75 L29,94 Q25,100 19,100 H0 L28,61 Z"/>
+      <path transform="translate(234 0)" fill="#FF721C" fill-rule="evenodd" d="M73,13 L62,29 Q51,18 36,18 C27,18 22,21 22,27 C22,42 77,34 77,70 C77,91 60,102 37,102 Q12,102 -3,85 L10,69 Q23,82 38,82 C48,82 53,78 53,73 C53,57 -1,65 -1,29 C-1,11 14,-2 37,-2 Q59,-2 73,13 Z"/>
+      <path transform="translate(311 0)" fill="#FF721C" fill-rule="evenodd" d="M0,23 H16 Q23,23 25,31 L36,72 L50,26 H68 L82,72 L93,31 Q95,23 102,23 H118 L94,100 H72 L59,58 L46,100 H24 Z"/>
+      <path transform="translate(429 0)" fill="#FF721C" fill-rule="evenodd" d="M37,21 C48,21 56,25 61,32 V23 H82 V100 H61 V91 C56,98 47,102 37,102 C16,102 1,85 1,62 C1,38 16,21 37,21 Z M42,41 C31,41 24,49 24,62 C24,74 31,82 42,82 C53,82 60,74 60,62 C60,49 53,41 42,41 Z"/>
+      <path transform="translate(516 0)" fill="#FF721C" fill-rule="evenodd" d="M0,23 H17 Q24,23 27,31 L43,73 L58,31 Q61,23 68,23 H85 L54,101 C44,127 34,133 9,131 L9,120 Q9,113 17,112 Q27,111 31,100 Z"/>
+    </g>
+  </g>
+</svg>

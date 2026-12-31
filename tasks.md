@@ -150,7 +150,7 @@ The debug comparison used the same process, a 720 × 1280 x86-64 emulator and a 
 | YouTube | 2.16 ms | 1.52 ms | 7.27 ms | 6.43 ms |
 | YouTube Music | 1.88 ms | 1.54 ms | 7.50 ms | 6.44 ms |
 
-All 40 gestures completed, including 24 feed swipes, eight player drags and eight seeks. Each round recorded a player drag across 51% of the viewport, a seek to 80% and zero canceled player or seek gestures. The page animation median and p95 were 17 ms in every round. Emulator load varies considerably between sessions. Compare paths in the same run using the [motion test instructions](README.md#scrolling-and-player-gestures).
+All 40 gestures completed, including 24 feed swipes, eight player drags and eight seeks. Each round recorded a player drag across 51% of the viewport, a seek to 80% and zero canceled player or seek gestures. The page animation median and p95 were 17 ms in every round. Emulator load varies considerably between sessions. Compare paths in the same run using the [motion test instructions](docs/development.md#scrolling-and-player-gestures).
 
 These results cover 1,960 synchronous Android move dispatches. Live network playback, time from touch to a visible frame, physical refresh rates and filtering overhead still need phone testing.
 
@@ -171,7 +171,7 @@ The opt-in `PlayerMotionTest` used the same 720 × 1280 x86-64 emulator and gene
 
 The original build logged a Gecko GPU process timeout and stopped responding to Android input during the final round. The updated build completed all 20 gestures. Each round registered scrolling, a drag across 51% of the viewport and a seek to 80%, with zero pointer cancellations on the player and seek bar. The two-finger menu still opened after the gestures.
 
-These are page `requestAnimationFrame` intervals. The emulator varied substantially between rounds. YouTube's 95th percentile decreased in both rounds, while the first Music round had a longer 95th percentile. The measurements cannot establish a speedup on phones, a display frame rate, or performance with the live YouTube player and uBlock Origin. See the [motion test instructions](README.md#scrolling-and-player-gestures).
+These are page `requestAnimationFrame` intervals. The emulator varied substantially between rounds. YouTube's 95th percentile decreased in both rounds, while the first Music round had a longer 95th percentile. The measurements cannot establish a speedup on phones, a display frame rate, or performance with the live YouTube player and uBlock Origin. See the [motion test instructions](docs/development.md#scrolling-and-player-gestures).
 
 The updated debug build passed all 23 JVM tests. Lint reported 0 errors and 13 warnings. Seven Android checks passed across the motion, controls, playback and navigation runs. Both signed-out public homepages loaded in GeckoView and detached on Home. Fullscreen, Back, menu actions and suppression of the menu during scrolling passed.
 
