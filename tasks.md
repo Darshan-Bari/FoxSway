@@ -59,6 +59,10 @@ Goal — open the real YouTube and YouTube Music websites inside FoxSway with Mo
 - [x] Add a repeatable opt-in emulator test for feed scrolling, vertical player dragging and horizontal seeking in both routes.
 - [x] Route established single-finger drags directly to the full-screen GeckoView. Preserve Android motion history and the original event coordinates. Reset on release, cancellation, additional fingers, focus loss and player removal.
 - [x] Compare both touch paths on the same generated pages and record move dispatch times separately from page animation.
+- [x] Request a higher refresh rate on the active player during direct drags on Android 15+. Restore the original request on every exit path.
+- [x] Add one seek per scrub with fine adjustment, fullscreen swipes, temporary 2× speed, pinch zoom and pan to the YouTube watch player.
+- [x] Keep the same video running in a movable, resizable in-page player with pause, close and expand controls. Reset on navigation and when Android takes over.
+- [x] Exercise the bundled gesture code on a recorded VP8 clip. Verify two-finger resizing, feed scrolling, zoom and pan with Android input.
 
 ## 5. Verify and document
 
@@ -87,6 +91,25 @@ Goal — open the real YouTube and YouTube Music websites inside FoxSway with Mo
 - [ ] Verify the signed, shrunk release on a device before publishing. Record a short demonstration with the controlled filtering check and measured size for the project portfolio.
 
 ## Emulator results
+
+### YouTube watch gestures on Android 15
+
+On the 720 × 1280 x86-64 emulator, the opt-in `PlayerMotionTest` completed 40 gestures in eight rounds with no cancellations. The generated pages recorded a median animation interval of 17 ms per round. Seven rounds had a 33 ms p95 and one had a 17 ms p95. Of 4,242 samples, 19 exceeded 50 ms. These page callbacks exclude compositor work and do not measure the live YouTube site.
+
+| Mean of per-round Android dispatch times | Normal median | Direct median | Normal p95 | Direct p95 |
+| --- | ---: | ---: | ---: | ---: |
+| YouTube | 4.07 ms | 2.96 ms | 11.31 ms | 9.27 ms |
+| YouTube Music | 2.52 ms | 2.64 ms | 7.39 ms | 7.97 ms |
+
+The direct route was faster on the YouTube fixture. Music showed mixed results across runs and slightly higher average dispatch times. The comparison uses both routes in the same debug build. It does not isolate the refresh hint or establish a speedup over the previous APK.
+
+On the signed-out mobile site, the [NASA test clip](https://www.youtube.com/watch?v=1Pm4MbIwRDw) kept playing while dragged from the bottom-right to the top-left. The recommendations filled the vacated space and scrolled behind it. Tapping restored the picture. Dragging across the video, moving the site's seek bar, swiping into and out of fullscreen and pressing Android Home for system PiP worked. A first attempt left YouTube's 2× indicator active after a drag. Delivering the original movement and release to the site fixed that conflict.
+
+The local `WatchGesturesTest` also checked fine seeking, one timeline write per drag, pinch resizing, zoom, pan and restoring the original speed. A long-press test failed during integration. After protecting the pending hold from Gecko's context menu, the rerun passed. The other seven Android checks passed across direct input, menus, fullscreen, PiP, screen lock and playback controls. Music advanced 5,094 ms after Home, 10,082 ms with the screen off and 5,088 ms on direct lock. These audio checks used the local test signal.
+
+The tests used the disposable Android 15 emulator. Physical ARM64 frame pacing, thermal limits and the full range of live site layouts still require device testing.
+
+The optimized ARM64 package measured 96,722,713 bytes unsigned and 96,771,632 bytes with the local test signature. The signed build grew by 4,249 bytes over the previous playback test build. Its v2 and v3 signatures, 16 KB alignment and bundled asset hashes passed verification. All 23 JVM tests passed. Debug lint reported 0 errors and 13 warnings.
 
 ### Live YouTube Music playback on Android 15
 
