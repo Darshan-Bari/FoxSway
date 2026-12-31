@@ -90,6 +90,21 @@ Goal — open the real YouTube and YouTube Music websites inside FoxSway with Mo
 - [ ] Verify the signed-in profile, subscriptions and personal library in both services. Check restart, switching accounts, offline retry and sign-out.
 - [ ] Verify the signed, shrunk release on a device before publishing. Record a short demonstration with the controlled filtering check and measured size for the project portfolio.
 
+## GitHub release v2.0
+
+- [x] Generate the optimized ABI splits, sign all three with the dedicated release key, and verify the package, signing certificate, alignment and bundled gesture assets.
+- [x] Check the signed x86-64 build on the disposable Android 15 emulator. YouTube and Music opened from the app. A public video played, entered the draggable miniplayer, expanded and continued in Android picture-in-picture.
+- [x] Generate SHA-256 checksums and prepare a README download button with an alternate APK selector on the [release page](https://github.com/Darshan-Bari/FoxSway/releases/tag/v2.0).
+- [ ] Recheck shared links on a new profile across regions. The test video redirected to a blocked host on first launch. Opening the YouTube homepage in FoxSway, reopening FoxSway and sharing the link again worked. The navigation allowlist remains unchanged.
+
+| Release APK | Bytes |
+| --- | ---: |
+| `FoxSway-arm64-v8a.apk` | 96,779,822 |
+| `FoxSway-armeabi-v7a.apk` | 93,814,350 |
+| `FoxSway-x86_64.apk` | 101,989,886 |
+
+All 23 JVM tests passed. Android lint reported 0 errors and 13 warnings. The ARM builds were verified as packages. The physical-device checks above remain open.
+
 ## Emulator results
 
 ### YouTube watch gestures on Android 15

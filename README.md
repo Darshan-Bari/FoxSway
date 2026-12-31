@@ -8,7 +8,12 @@
 </p>
 
 <p align="center">
-  <a href="#build"><strong>Build</strong></a> ·
+  <a href="https://github.com/Darshan-Bari/FoxSway/releases/latest/download/FoxSway-arm64-v8a.apk"><img src="branding/foxsway/download-android.svg" width="281" alt="Download the latest FoxSway APK for ARM64"></a><br>
+  <sub>Android 8.0+ · <a href="https://github.com/Darshan-Bari/FoxSway/releases/latest">Other devices, checksums and release notes</a></sub>
+</p>
+
+<p align="center">
+  <a href="#build">Build from source</a> ·
   <a href="#get-started">Get started</a> ·
   <a href="#player-gestures">Gestures</a> ·
   <a href="#faq">FAQ</a> ·
@@ -25,9 +30,11 @@
 
 FoxSway brings both mobile sites into one app using Mozilla’s **GeckoView**. Your familiar feeds and search stay intact. No separate Firefox installation required.
 
-1. **[Build and install FoxSway](#build)** on Android 8.0 or newer. The project is currently available from source.
+1. **[Download the ARM64 APK](https://github.com/Darshan-Bari/FoxSway/releases/latest/download/FoxSway-arm64-v8a.apk)** for most Android phones. Open the downloaded file and follow Android’s install prompt. For a 32-bit ARM device or an x86-64 emulator, pick the matching APK from [Releases](https://github.com/Darshan-Bari/FoxSway/releases/latest).
 2. **Want filtering?** Tap **uBlock Origin → Get uBlock Origin**, review the permissions and choose **Allow and install**. Wait for **Enabled** and a version number.
 3. **Open YouTube or YouTube Music.** Start signed out, or open **Accounts** on Home to [sign in](#faq). You can also use Android’s **Share → FoxSway** to open a supported link.
+
+> **Coming from a test build?** The official APK uses a new signing key. If you installed a debug-signed copy, uninstall it before installing the official build. Uninstalling clears FoxSway’s local settings, sign-in, extension and saved library entries. Your original audio files stay on your device.
 
 > **Tap with two fingers** on either site to reveal **Home**, **Refresh** and **Accounts**. Exit fullscreen first.
 
@@ -121,7 +128,7 @@ On Windows, use `.\gradlew.bat :app:assembleDebug` in PowerShell for the last st
 | 32-bit ARM phones | `app-armeabi-v7a-debug.apk` |
 | x86-64 emulators | `app-x86_64-debug.apk` |
 
-The [optimized ARM64 test build](tasks.md#youtube-watch-gestures-on-android-15) measured **96.77 MB**. Allow roughly **280 MB** for the package and extracted libraries, plus compiled code, profile data and cache. Debug builds are larger.
+The [official ARM64 APK for v2.0](https://github.com/Darshan-Bari/FoxSway/releases/tag/v2.0) is **96.78 MB**. Allow roughly **280 MB** for the package and extracted libraries, plus compiled code, profile data and cache. Debug builds are larger.
 
 ## Contribute
 
@@ -130,5 +137,11 @@ FoxSway uses Kotlin and Jetpack Compose for the Android UI, [GeckoView](app/src/
 [Report a bug](https://github.com/Darshan-Bari/FoxSway/issues/new) with your phone model, Android version, affected service, whether uBlock Origin was enabled and steps to reproduce. Leave out account details and private links.
 
 [Development and tests](docs/development.md) · [Roadmap and results](tasks.md) · [Brand assets](branding/foxsway/)
+
+## License
+
+FoxSway’s original code and documentation are available under the [MIT License](LICENSE). The FoxSway name, logo, artwork and screenshots are excluded. Third-party software and content retain their own licenses.
+
+FoxSway is an independent project. [Mozilla GeckoView](https://hg.mozilla.org/releases/mozilla-release/rev/b9752a64d66f3a56ba7c6ae2811da23650f41a50) is distributed under the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/). uBlock Origin is an optional download from Mozilla Add-ons.
 
 <p align="center"><strong>If FoxSway earns a spot on your home screen, star the project on GitHub ★</strong></p>

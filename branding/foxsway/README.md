@@ -12,6 +12,7 @@ The fox lifts its nose as if listening. Its tail sweeps into the curve of an S, 
 | [Monochrome SVG](foxsway-mono.svg) | White silhouette with transparent cuts for the eye, chest and tail. |
 | [Wordmark with fox](foxsway-lockup.svg) · [PNG](foxsway-lockup.png) | Horizontal logo with outlined lettering. No font installation needed. |
 | [Store icon](../../app/src/main/ic_launcher-playstore.png) | 512 × 512 square with an ink background. |
+| [Download button](download-android.svg) | Links to the latest signed ARM64 APK from the top of the project page. |
 | [README banner](readme-banner.svg) | The fox and wordmark beside a sunset sound wave, sized for the GitHub project page. |
 | [Social preview](social-preview.png) | 1280 × 640 cover for sharing the project. |
 | [Android vectors](../../app/src/main/res/drawable/) | The home screen and adaptive launcher share the color mark. Themed icons and media notifications use the monochrome mark. |

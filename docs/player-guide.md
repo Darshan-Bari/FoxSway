@@ -47,6 +47,10 @@ Use the heart beside a track or **⋮ → Add to favorites** on a service card. 
 - Site cookies and caches can outlive tabs. The profile is separate from Firefox and Android WebView. The player restricts browsing to approved HTTPS hosts. The sign-in window has a separate allowlist. FoxSway denies web requests for Android permissions and media capture. It does not import cookies, collect Google credentials or request app OAuth access.
 - The bundled YouTube extension handles gestures locally. Touch coordinates stay on the page. A listener sends a playback flag to FoxSway so that silent videos can enter picture-in-picture even without an Android media session. This extension operates independently of optional uBlock Origin.
 
+## Shared links on a fresh install
+
+If you see **This link opens outside YouTube** on a new profile, the site may have redirected outside the allowed player hosts. Open YouTube from FoxSway Home first. If the shared page stays blank, close and reopen FoxSway, then share the link again.
+
 ## Moving from the old package
 
 The current Android application ID is `com.example.foxsway`. Android installs it alongside the old package. Settings, selected files and the browser profile stay with the old installation. Set up uBlock Origin again and reselect any local audio in the new installation before removing the old app.

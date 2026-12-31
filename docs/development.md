@@ -15,7 +15,7 @@ cd FoxSway
 
 Existing clones can switch to the new remote with `git remote set-url origin https://github.com/Darshan-Bari/FoxSway.git`.
 
-The optimized ARM64 test APK measures **96.77 MB**. Plan for roughly 280 MB for the APK and extracted libraries, plus Android compilation, the Firefox profile and cache. See the [size measurements](../tasks.md#build-measurements).
+The signed [FoxSway v2.0 ARM64 APK](https://github.com/Darshan-Bari/FoxSway/releases/tag/v2.0) measures **96.78 MB**. Plan for roughly 280 MB for the APK and extracted libraries, plus Android compilation, the Firefox profile and cache. See the [size measurements](../tasks.md#build-measurements).
 
 Use JDK 21 for the Gradle daemon, Android SDK Platform 37.2 and SDK Build Tools. The first build downloads GeckoView from Mozilla Maven. The app targets API 35 and runs on Android 8.0 (API 26) or newer. Java and Kotlin bytecode target JVM 17. Use the checked-in Gradle wrapper.
 
@@ -30,6 +30,29 @@ $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 Find the APKs in `app/build/outputs/apk/debug/`. Install only the matching CPU build, usually `app-arm64-v8a-debug.apk` for a recent phone or `app-x86_64-debug.apk` for an emulator. The 32-bit ARM build is `armeabi-v7a`.
 
 Run `.\gradlew.bat :app:checkArm64Size` to build minified, resource-shrunk release APKs and check the ARM64 APK against the 120,000,000-byte budget. The release APKs are unsigned until you configure release signing. Keep signing credentials outside the repository. The size check measures the APK file only. Android extracts compressed native libraries during APK installation. Installed storage also includes compiled code, the optional add-on, profile and cache. Use `:app:bundleRelease` to produce an Android App Bundle.
+
+## Official release downloads
+
+The [latest GitHub release](https://github.com/Darshan-Bari/FoxSway/releases/latest) provides three APKs. Choose one for your CPU. Each release uses the same file names so the README download button stays current. The signed APKs and checksums are release assets, outside Git history.
+
+- `FoxSway-arm64-v8a.apk` for modern ARM phones
+- `FoxSway-armeabi-v7a.apk` for 32-bit ARM
+- `FoxSway-x86_64.apk` for x86-64 emulators
+
+To check a download, compare its SHA-256 digest with the matching entry in `SHA256SUMS.txt` from the **same release**. With Android SDK Build Tools on your path, verify its signing certificate too.
+
+```powershell
+Get-FileHash .\FoxSway-arm64-v8a.apk -Algorithm SHA256
+apksigner verify --verbose --print-certs .\FoxSway-arm64-v8a.apk
+```
+
+The official Android signing certificate has this SHA-256 fingerprint.
+
+```text
+9ae8f39ef2da81de236c50d18c663ded6c4d269ff8eb5a605d9fb7dc5021561f
+```
+
+Release builds use a dedicated signing key. Android requires a one-time uninstall of earlier debug-signed test builds. Uninstalling removes local app data. Future official updates should use the same key and a higher Android version code. Never commit keystores, passwords or local signing configuration.
 
 ## Verification
 
