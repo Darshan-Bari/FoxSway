@@ -1,5 +1,6 @@
 package com.example.foxsway
 
+import android.content.Intent
 import android.os.Build
 import android.util.Log
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -19,6 +20,8 @@ import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
+import org.mozilla.geckoview.AllowOrDeny
+import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoView
 
@@ -41,6 +44,49 @@ class GeckoBrowserTest {
             tab.onLocationChange(session, service.url, emptyList(), false)
             tab.onFirstContentfulPaint(session)
             assertFalse(tab.awaitingContent)
+        }
+    }
+
+    @Test fun retryKeepsTheSharedMusicLinkAfterLoadFailure() {
+        assumeTrue(Build.HARDWARE in setOf("ranchu", "goldfish"))
+        val app = compose.activity.application as FoxSwayApplication
+        assumeTrue(app.libraryStore.library.value.recent.isEmpty())
+        val service = MusicService.YOUTUBE_MUSIC
+        val url = service.url + "watch?v=abcdefghijk"
+        val attempts = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val tab = compose.runOnUiThread {
+            app.gecko.closeInactive()
+            app.gecko.tab(service).also { tab ->
+                tab.session.navigationDelegate = object : GeckoSession.NavigationDelegate {
+                    override fun onLoadRequest(
+                        session: GeckoSession, request: GeckoSession.NavigationDelegate.LoadRequest,
+                    ): GeckoResult<AllowOrDeny> {
+                        if (!request.isDirectNavigation) return tab.onLoadRequest(session, request)
+                        attempts.add(request.uri)
+                        // Simulate an offline response without fetching a video.
+                        tab.onPageStart(session, request.uri)
+                        tab.onPageStop(session, false)
+                        return GeckoResult.deny()
+                    }
+                }
+            }
+        }
+        try {
+            compose.activity.startActivity(Intent(compose.activity, MainActivity::class.java)
+                .setAction(Intent.ACTION_SEND).setType("text/plain")
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(Intent.EXTRA_TEXT, url + "&source=discard"))
+            compose.waitUntil(45_000) { attempts.isNotEmpty() && tab.failure != null }
+            compose.onNodeWithText("Retry").performClick()
+            compose.waitUntil(30_000) { attempts.size >= 2 }
+            assertEquals(listOf(url, url), attempts.toList())
+        } finally {
+            compose.runOnUiThread {
+                tab.session.navigationDelegate = tab
+                app.gecko.deactivate(tab)
+                app.gecko.closeInactive()
+                app.libraryStore.clearRecent()
+            }
         }
     }
 

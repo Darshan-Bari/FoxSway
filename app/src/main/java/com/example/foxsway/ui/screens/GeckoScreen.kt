@@ -41,7 +41,9 @@ internal fun GeckoScreen(
             override fun onStart(owner: LifecycleOwner) {
                 try {
                     engine.activate(tab)
-                    tab.start(if (first && retry == 0) initialUrl else null)
+                    // A retry gets a new observer. Reopen the shared link on its first
+                    // start, while a normal return from Home preserves the playing page.
+                    tab.start(if (first) initialUrl else null)
                     first = false
                 } catch (_: RuntimeException) {
                     engine.deactivate(tab)
