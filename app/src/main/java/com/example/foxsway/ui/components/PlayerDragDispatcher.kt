@@ -1,5 +1,6 @@
 package com.example.foxsway.ui.components
 
+import android.os.Build
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
@@ -18,6 +19,7 @@ internal class PlayerDragDispatcher {
     private var startX = 0f
     private var startY = 0f
     private var slopSquared = 0f
+    private var previousRate: Float? = null
     var dragging = false
         private set
     private val origin = IntArray(2)
@@ -26,6 +28,7 @@ internal class PlayerDragDispatcher {
     fun accepted(view: View, event: MotionEvent) {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                reset()
                 if (!event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN) ||
                     event.getToolType(0) != MotionEvent.TOOL_TYPE_FINGER
                 ) return
@@ -42,6 +45,12 @@ internal class PlayerDragDispatcher {
                 val dx = event.x - startX
                 val dy = event.y - startY
                 dragging = dx * dx + dy * dy > slopSquared
+                // A short-lived hint for adaptive displays. Avoid pinning the screen
+                // at a high rate during ordinary playback or while in the background.
+                if (dragging && Build.VERSION.SDK_INT >= 35) {
+                    previousRate = view.requestedFrameRate
+                    view.requestedFrameRate = View.REQUESTED_FRAME_RATE_CATEGORY_HIGH
+                }
             }
             else -> release(view)
         }
@@ -52,6 +61,15 @@ internal class PlayerDragDispatcher {
     }
 
     fun reset() {
+        if (Build.VERSION.SDK_INT >= 35) {
+            previousRate?.let { rate ->
+                val view = target
+                if (view?.requestedFrameRate == View.REQUESTED_FRAME_RATE_CATEGORY_HIGH) {
+                    view.requestedFrameRate = rate
+                }
+            }
+            previousRate = null
+        }
         target = null
         dragging = false
     }

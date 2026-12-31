@@ -1,5 +1,6 @@
 package com.example.foxsway
 
+import android.os.Build
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
@@ -37,6 +38,13 @@ class PlayerDragDispatcherTest {
         }
         compose.waitUntil(10_000) { compose.runOnUiThread { player.hasWindowFocus() && player.width > 0 } }
         compose.runOnUiThread {
+            if (Build.VERSION.SDK_INT >= 35) player.requestedFrameRate = 30f
+            fun checkRate(dragging: Boolean) {
+                if (Build.VERSION.SDK_INT >= 35) {
+                    val expected = if (dragging) View.REQUESTED_FRAME_RATE_CATEGORY_HIGH else 30f
+                    assertEquals(expected, player.requestedFrameRate, 0f)
+                }
+            }
             val origin = IntArray(2)
             player.getLocationInWindow(origin)
             val time = SystemClock.uptimeMillis()
@@ -58,8 +66,10 @@ class PlayerDragDispatcherTest {
                 assertFalse(router.dispatchMove(move))
                 router.accepted(player, down)
                 assertFalse(router.dispatchMove(crossing))
+                checkRate(false)
                 router.accepted(player, crossing)
                 assertTrue(router.dispatchMove(move))
+                checkRate(true)
                 assertEquals(origin[0] + 40f, move.x, 0.01f)
                 assertEquals(origin[1] + 60f, move.y, 0.01f)
                 assertEquals(origin[1] + 54f, move.getHistoricalY(0), 0.01f)
@@ -69,11 +79,13 @@ class PlayerDragDispatcherTest {
                     router.accepted(player, crossing)
                     end.action = action
                     assertFalse(router.dispatchMove(end))
+                    checkRate(false)
                     assertFalse(router.dispatchMove(move))
                 }
                 router.accepted(player, down)
                 router.accepted(player, crossing)
                 router.release(player)
+                checkRate(false)
                 assertFalse(router.dispatchMove(move))
                 assertEquals(1, calls)
             } finally {
