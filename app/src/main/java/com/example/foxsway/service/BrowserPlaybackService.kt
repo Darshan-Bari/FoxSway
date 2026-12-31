@@ -30,6 +30,7 @@ class BrowserPlaybackService : Service() {
     private val engine get() = (application as FoxSwayApplication).runningEngine
     private val tab get() = engine?.playbackTab
     private val handler = Handler(Looper.getMainLooper())
+    private val releaseFailedPlay = Runnable { engine?.releaseIdlePlayback() }
     private val expire = Runnable { if (tab?.playing != true) stopSelf() }
     private lateinit var controls: MediaSession
     private val audio by lazy { getSystemService(AudioManager::class.java) }
@@ -82,7 +83,12 @@ class BrowserPlaybackService : Service() {
     }
 
     private val transport = object : MediaSession.Callback() {
-        override fun onPlay() { tab?.media?.play() }
+        override fun onPlay() {
+            // A site can refuse to play. Bound the time its page stays active in that case.
+            handler.removeCallbacks(releaseFailedPlay)
+            handler.postDelayed(releaseFailedPlay, 8_000L)
+            engine?.requestPlay()
+        }
         override fun onPause() = pause()
         override fun onStop() = finishPlayback()
         override fun onSkipToNext() { tab?.media?.nextTrack() }
@@ -140,6 +146,7 @@ class BrowserPlaybackService : Service() {
         }
         handler.removeCallbacks(expire)
         if (playing) {
+            handler.removeCallbacks(releaseFailedPlay)
             if (!hasFocus) {
                 hasFocus = audio.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
                 if (!hasFocus) current.media?.pause()
@@ -227,6 +234,7 @@ class BrowserPlaybackService : Service() {
     override fun onTaskRemoved(rootIntent: Intent?) = finishPlayback()
 
     override fun onDestroy() {
+        engine?.releaseIdlePlayback()
         engine?.onPlaybackChanged = null
         engine?.onPositionChanged = null
         positions.reset()

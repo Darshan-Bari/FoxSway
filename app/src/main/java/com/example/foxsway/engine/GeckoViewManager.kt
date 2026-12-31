@@ -99,6 +99,18 @@ class GeckoViewManager(context: Context) {
         runtime.webExtensionController.setTabActive(tab.session, true)
     }
 
+    /** A web player may ignore Play while its document is inactive. Activate the
+     * selected page before the command, since onPlay only arrives after it succeeds. */
+    internal fun requestPlay() {
+        val tab = playbackTab ?: return
+        if (backgrounded && !tab.playing) tab.retainPlayback(true)
+        tab.media?.play()
+    }
+
+    internal fun releaseIdlePlayback() {
+        active?.takeUnless { it.playing }?.retainPlayback(false, backgrounded)
+    }
+
     /** GeckoView already deactivates its compositor when Android destroys the surface. */
     fun background(tab: SiteTab) {
         if (active !== tab) return

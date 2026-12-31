@@ -76,6 +76,12 @@ class GeckoPlaybackTest {
           player.ontimeupdate = () => document.title = 'position-' + Math.floor(player.currentTime * 1000);
           if ('mediaSession' in navigator) {
             navigator.mediaSession.metadata = new MediaMetadata({title: 'FoxSway playback test'});
+            // Some web players ignore an external Play command while hidden.
+            if (!video) {
+              navigator.mediaSession.setActionHandler("play", () => {
+                if (!document.hidden) player.play();
+              });
+            }
             player.onplaying = () => navigator.mediaSession.playbackState = 'playing';
             player.onpause = () => navigator.mediaSession.playbackState = 'paused';
           }
