@@ -69,9 +69,10 @@ Goal — open the real YouTube and YouTube Music websites inside FoxSway with Mo
 - [x] Verify the extension remains enabled after process restart and clearing Gecko caches on Android 15.
 - [x] Check Android Home, screen off, pause, resume and direct lock on the Music route with generated audio and the extension installed.
 - [x] Exercise inactive tab cleanup under memory pressure and simulate renderer crash and kill callbacks.
+- [x] Confirm that Retry preserves a shared watch link after a failed load. Test an external Play request on a page that refuses it while hidden.
 - [x] Cold-start both shortcut intents and check offline recovery in a regular debug build on the emulator.
-- [ ] Resume with a live YouTube Music playback check. Test Android Home, direct lock, and media controls on permitted content. The generated-audio checks passed. The host GPU emulator stalled during the switch to the live Music test. Retry with software graphics or on a phone.
-- [ ] Verify the latest signed ARM64 playback APK before distribution. The size table below describes the earlier touch dispatch build.
+- [x] Check live YouTube Music on the signed, optimized x86-64 emulator build. Verify audio frames after Android Home and direct lock, pause and resume while locked, and return to the same track.
+- [x] Check the optimized ARM64 test APK's package name, ABI, signed size, ZIP alignment, signature schemes, signing certificate and packaged assets. Physical playback validation and production signing remain separate.
 - [ ] Reproduce or rule out the native Gecko crash under sustained load on physical hardware. Capture a native backtrace if it recurs.
 
 ## 6. Release checks on a physical ARM64 phone
@@ -86,6 +87,26 @@ Goal — open the real YouTube and YouTube Music websites inside FoxSway with Mo
 - [ ] Verify the signed, shrunk release on a device before publishing. Record a short demonstration with the controlled filtering check and measured size for the project portfolio.
 
 ## Emulator results
+
+### Live YouTube Music playback on Android 15
+
+The optimized x86-64 APK played a [non-musical noise recording](https://music.youtube.com/watch?v=dc9LetByQxY) on the signed-out site in a disposable emulator. Before the fix, Android could pause the page while locked, but Play left it paused until FoxSway was visible. The updated build resumed from the same position while still locked. A separate Android Home test and a direct lock from the foreground both kept the player running.
+
+Android's audio mixer reported the following increases in its 48 kHz frame counter for FoxSway. Each pair of readings was taken in the indicated state. These are short observations of delivered audio, independent of the media notification's estimated position.
+
+| State | Additional frames | Audio delivered |
+| --- | ---: | ---: |
+| Android Home visible | 363,764 | 7.58 s |
+| Screen off after Home | 364,480 | 7.59 s |
+| Direct lock from player | 312,256 | 6.51 s |
+
+With the screen off, Pause stopped the active audio output at 30.26 seconds. Play restarted it at 30.28 seconds. After direct lock, the player showed 0:57. This run used a clean profile without uBlock Origin. Account-specific playback, track changes and extended listening on a phone still need testing.
+
+### Retry and lock-screen controls
+
+All 23 JVM tests passed. Android lint reported zero errors and 13 warnings. The Android 15 regression run passed five tests on a disposable x86-64 emulator using software graphics. The retry test fails the initial shared Music link without contacting the site, taps Retry and verifies that both requests target the same allowed watch URL. The renderer test closes and reopens a lost session. The other three tests check background audio and moving video in PiP.
+
+The audio fixture also ignores an external Play request while its document is hidden. FoxSway now activates only the selected page when Android sends Play. It never initiates playback just because the screen was locked. If the player does not start, FoxSway releases that temporary activation after eight seconds. In this run the playback clock advanced by 5,146 ms on Android Home, 10,186 ms with the screen off and 5,190 ms after locking directly from the player. The test checked that pause stopped the clock and Play restarted it with the screen off.
 
 ### Background audio and picture-in-picture on Android 15
 
@@ -189,7 +210,7 @@ With the extension installed, the standard debug build cold-started both shortcu
 
 Use Android Home, switch apps or lock the screen to leave audio running. Choosing Home inside FoxSway or switching services pauses the selected page. The Android media notification and lock screen use the page’s media session. Controls expire after two minutes of pause.
 
-The GeckoView tests use a local page with a 100 Hz test signal. They check the media element’s playback clock independently of Android’s estimated position. Back exits fullscreen, while in-app Home pauses playback and dismisses the browser notification. The fullscreen test checks picture-in-picture eligibility without opening a system window.
+The GeckoView tests use a local page with a 100 Hz test signal. They check the media element’s playback clock independently of Android’s estimated position. Back exits fullscreen, while in-app Home pauses playback and dismisses the browser notification. That earlier fullscreen test checked eligibility. The current test opens the Android PiP window and checks two distinct frames.
 
 On Android 15 with uBlock Origin installed, the following positions were read from the Music tab’s local test player. This test substitutes generated audio for an online track.
 
@@ -219,17 +240,19 @@ One repeat of the homepage test during release compilation ended in a native Gec
 
 ## Build measurements
 
-The direct touch dispatch build passed the ARM64 size check. Measurements use decimal MB. The budget is 120 MB per compressed release APK.
+An earlier signed ARM64 playback build installed and launched on Android 15. The readable APK directory used 273,375 KiB, excluding Android's compilation directory and private data. This measurement predates the Retry and lock-screen Play fixes. Playback on physical hardware remains unverified.
+
+The playback build passed the ARM64 size check. Measurements use decimal MB. The budget is 120 MB per compressed release APK.
 
 | Device | Debug APK | Unsigned release APK |
 | --- | ---: | ---: |
-| ARM64 | 116.64 MB | 96.71 MB |
-| ARM 32-bit | 111.07 MB | 93.75 MB |
-| x86-64 emulator | 123.63 MB | 101.92 MB |
+| ARM64 | 116.65 MB | 96.72 MB |
+| ARM 32-bit | 111.08 MB | 93.75 MB |
+| x86-64 emulator | 123.64 MB | 101.93 MB |
 
-The ARM64 release measured 96,712,485 bytes. The compressed APK plus 182,857,456 bytes of unpacked native libraries totals about 280 MB before Android compilation, extension and browsing data. This is an estimate for a sideloaded installation.
+The unsigned ARM64 release measured 96,716,760 bytes. The compressed APK plus 182,857,456 bytes of unpacked native libraries totals about 280 MB before Android compilation, extension and browsing data. This is an estimate for a sideloaded installation.
 
-A local copy of the optimized ARM64 build signed with the Android debug certificate measured 96,763,136 bytes. It passed APK Signature Scheme v2 and v3 verification. The standard release output remains unsigned.
+The local `FoxSway-arm64-playback.apk` test build measured 96,767,383 bytes. It passed APK Signature Scheme v2 and v3 verification and the 16 KiB ZIP alignment check. The test certificate matches the previous optimized APK. The package contains the ARM64 engine and video-state listener and excludes the optional diagnostic add-on. The standard release output remains unsigned.
 
 On the earlier x86-64 test device the debug app directory measured 320,952 KiB before profile data. A separate x86-64 debug run measured 81,604 KiB of app data after the four homepage loads and extension install, including 76,224 KiB in the Mozilla profile. This includes both browsing and extension data. The optional extension is fetched separately from Mozilla. Its filters and the site cache grow independently.
 

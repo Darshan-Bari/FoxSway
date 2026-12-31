@@ -65,7 +65,7 @@ Use the heart beside a track or **⋮ → Add to favorites** on a service card. 
 
 Tap a card, shortcut, favorite or recent item to open the service inside FoxSway. Public shared links also use the built-in player. Previous app and browser launch preferences are ignored. The three-dot menu offers sign-in and favorites.
 
-Opening a service pauses local playback. YouTube and Music use separate pages with shared account cookies and an Android foreground service for active media. If a site fails to load, use **Retry** or **Home**.
+Opening a service pauses local playback. YouTube and Music use separate pages with shared account cookies and an Android foreground service for active media. If a shared video or track fails to load, tap **Retry** to reopen the link or **Home** to return to FoxSway.
 
 ## Privacy and filters
 
@@ -88,7 +88,7 @@ Existing clones can switch to the new remote with `git remote set-url origin htt
 
 **Upgrading from an earlier build?** The Android application ID is now `com.example.foxsway`. Android installs it alongside the old package. Your settings, selected files and browser profile stay with the old app. In the new install, set up uBlock Origin again and reselect any local audio you want to use. Keep the old installation until you have checked the new one.
 
-An earlier ARM64 release build measured **97.05 MB**. Plan for roughly 280 MB for the APK and extracted libraries, plus Android compilation, the Firefox profile and cache. See the [size measurements](tasks.md#build-measurements).
+The optimized ARM64 test APK measures **96.77 MB**. Plan for roughly 280 MB for the APK and extracted libraries, plus Android compilation, the Firefox profile and cache. See the [size measurements](tasks.md#build-measurements).
 
 Use JDK 21 for the Gradle daemon, Android SDK Platform 37.2 and SDK Build Tools. The first build downloads GeckoView from Mozilla Maven. The app targets API 35 and runs on Android 8.0 (API 26) or newer. Java and Kotlin bytecode target JVM 17. Use the checked-in Gradle wrapper.
 
