@@ -1,0 +1,94 @@
+/* Leave Gecko's asynchronous pan/zoom available everywhere outside a watch player. */
+html[data-foxsway-watch]:not([data-foxsway-mini]) :is(
+  #player-container-id, #player-control-overlay, ytm-player, .html5-video-player,
+  .player-controls-background, ytm-player-control-overlay-renderer, video.html5-main-video
+) {
+  touch-action: none !important;
+}
+
+video[data-foxsway-zoom] {
+  translate: var(--fs-x) var(--fs-y) !important;
+  scale: var(--fs-scale) !important;
+  transform-origin: center !important;
+}
+
+/* The original element stays in the player. A manual popover puts it above
+   sticky headers without detaching it, copying frames or restarting playback. */
+video[data-foxsway-float], #foxsway-grip, #foxsway-hint {
+  position: fixed !important;
+  inset: 0 auto auto 0 !important;
+  width: var(--fs-width) !important;
+  height: var(--fs-height) !important;
+  max-width: none !important;
+  max-height: none !important;
+  padding: 0 !important;
+  border: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  transform-origin: 0 0 !important;
+  transform: translate3d(var(--fs-x),var(--fs-y),0) scale(var(--fs-scale,1)) !important;
+  transition: none !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+}
+/* YouTube mobile keeps the controls fixed and reserves the same height in
+   the feed. Keep the video visible in the top layer and reclaim that gap. */
+html[data-foxsway-mini] #player-container-id {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+html[data-foxsway-mini] #player-control-overlay {
+  display: none !important;
+}
+html[data-foxsway-mini] ytm-watch :is(.watch-below-the-player, #watch-below-the-player) {
+  margin-top: calc(-1 * var(--fs-player-gap)) !important;
+}
+
+video[data-foxsway-float] {
+  visibility: visible !important;
+  display: block !important;
+  background: black !important;
+  border-radius: 12px !important;
+  object-fit: contain !important;
+  box-shadow: 0 4px 20px #0008 !important;
+}
+#foxsway-grip {
+  touch-action: none !important;
+  pointer-events: auto !important;
+  border-radius: 12px !important;
+  background: linear-gradient(#0008, transparent 50%) !important;
+}
+#foxsway-grip button {
+  position: absolute;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: white;
+  font: bold 21px/44px sans-serif;
+  text-align: center;
+  text-shadow: 0 1px 4px black;
+}
+#foxsway-grip button:first-child { left: 0; font-size: 16px; }
+#foxsway-grip button:last-child { right: 0; font-size: 28px; }
+#foxsway-hint {
+  width: max-content !important;
+  height: auto !important;
+  translate: -50% -50%;
+  padding: 9px 16px !important;
+  background: #0c0c0cdb !important;
+  border-radius: 22px !important;
+  font: 600 14px/20px sans-serif !important;
+  font-variant-numeric: tabular-nums !important;
+  white-space: pre !important;
+  color: white !important;
+  direction: ltr !important;
+  text-align: center !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  video[data-foxsway-float][data-foxsway-snap], #foxsway-grip[data-foxsway-snap] {
+    transition: transform 180ms cubic-bezier(.2,.8,.2,1) !important;
+  }
+}

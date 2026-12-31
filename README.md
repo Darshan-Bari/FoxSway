@@ -26,6 +26,21 @@ Use Android’s **Share** menu with a public YouTube or YouTube Music watch, pla
 
 GeckoView downloads the extension from Mozilla Add-ons on request, verifies its signature and prompts for permissions. FoxSway checks the extension ID before approval. The extension controls its own filters. Enabling it does not guarantee a particular page or video will work. YouTube [describes its policy on ad blocking](https://support.google.com/youtube/answer/14129599). For sign-in, see [Use your accounts](#use-your-accounts).
 
+## YouTube video gestures
+
+Start on the picture, away from buttons and the timeline. These controls apply to regular YouTube watch pages. The site still handles taps, the timeline, Shorts and YouTube Music.
+
+| Gesture | Result |
+| --- | --- |
+| Drag left or right | Preview a time and lift to seek once. Slide upward during the drag for smaller adjustments. |
+| Hold a playing video | Play at 2× until release, then return to the previous speed. |
+| Swipe up on the video | Enter fullscreen. Swipe down at normal zoom to return. |
+| Pinch in fullscreen | Zoom up to 4×, then drag to pan. Pinch back to fit. |
+| Drag down on the inline player | Float the same video over the watch page. Scroll the recommendations underneath it. |
+| Drag or pinch the floating player | Move it to a corner or change its size. Tap the picture to expand. Use the buttons to pause, resume or close. |
+
+The floating player stays on the current watch page. Android Home uses the separate system picture-in-picture window. Available gestures depend on the website's layout and media type. Streams without a finite timeline skip seeking.
+
 ## Use your accounts
 
 <img align="right" src="images/foxsway-accounts.png" width="210" alt="Sign in to YouTube or Music inside FoxSway">
@@ -72,6 +87,7 @@ Opening a service pauses local playback. YouTube and Music use separate pages wi
 - FoxSway uses the system picker for persistent read access to the files you choose. It does not scan the device or request broad storage access. Track names, document identifiers, the resume position, history, favorites and launch choices stay in app-private storage and are excluded from Android backup and transfer.
 - Local playback uses an [Android Media3 session service](https://developer.android.com/media/media3/session/background-playback) for the media notification and background audio. It handles audio focus and pauses when headphones disconnect. Device settings determine which controls appear on the lock screen.
 - GeckoView uses a persistent profile distinct from Firefox and Android WebView. **Clear player cache** clears its network and image caches while keeping cookies and add-on settings. Browser data can outlive tabs. The Mozilla profile is excluded from Android backup and transfer.
+- Watch gestures run locally in the same bundled extension. Touch coordinates stay on the page. The controls add no network requests, permissions or analytics.
 - A bundled YouTube video listener helps Android enter PiP when a silent clip has no media session. Its message contains only a playback flag and is handled locally by the YouTube player. It is separate from the optional uBlock Origin installation.
 - Embedded browsing stays on the selected service’s approved HTTPS hosts. Recognized login links open the account chooser. Its sign-in window has a separate allowlist. Android permission and media capture requests are denied. It never imports passwords or cookies from other apps.
 
@@ -126,6 +142,8 @@ The emulator tests use a temporary silent WAV for the native player. The GeckoVi
 To test an existing disposable emulator, use `.\gradlew.bat :app:connectedDebugAndroidTest` with only that emulator connected. The Android test runner can replace and remove the debug app and its data. The picker and live homepage tests skip physical devices.
 
 ### Scrolling and player gestures
+
+`WatchGesturesTest` runs the packaged CSS and JavaScript against a generated watch page on a disposable emulator. It uses real Android gestures, a looping VP8 clip and an instrumented timeline. It checks that each scrub writes to the timeline once. It also exercises docking, scrolling behind the player, resizing, fullscreen, zoom, pan and temporary speed changes. Test the public watch page separately when YouTube changes the layout.
 
 On a disposable emulator with an empty FoxSway history, run the motion check separately from builds and other tests.
 
