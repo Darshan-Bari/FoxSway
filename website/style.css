@@ -104,12 +104,11 @@ em { color: var(--orange); font-style: normal }
   width: 32%; position: absolute; left: 50%; top: 54%; aspect-ratio: 0.462;
   display: block; padding: 0.76%; background: #08080a; border-radius: 14% / 6.5%;
   transform: translate(-50%,-50%); will-change: transform;
-  box-shadow: 0 0 0 1px #514846, inset 0 0 0 1px #b7a9a177, 0 18px 46px #06030680, 0 7px 15px #0007;
+  box-shadow: 0 0 0 1px #98857599, inset 0 0 0 1px #b7a9a177, 0 22px 46px #06030699, 0 7px 15px #0007;
   overflow: hidden; isolation: isolate;
 }
-.phone[data-front] { cursor: zoom-in; box-shadow: 0 0 0 1px #bca190ab,inset 0 0 0 1px #958172,0 30px 50px #080407b8,0 3px 16px #0008 }
-.phone img { display: block; width: 100%; height: auto; border-radius: 12.8% / 5.76%; pointer-events: none }
-.phone::after { border-radius: inherit; content: ""; position: absolute; inset: 0; background: #09070b; opacity: var(--shade,0); pointer-events: none }
+.phone[data-front] { cursor: zoom-in }
+.phone img { display: block; width: 100%; height: auto; border-radius: 12.8% / 5.76%; pointer-events: none; will-change: opacity }
 .phone:not(:first-child):not([style]) { visibility: hidden }
 .controls, #preview div { gap: 12px; justify-content: center }
 .controls { position: relative; margin-top: 10px; padding: 0 45px; color: #fff }

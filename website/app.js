@@ -2,16 +2,19 @@ const $ = selector => document.querySelector(selector);
 const gallery = $('.gallery');
 const stage = $('.stage');
 const phones = [...document.querySelectorAll('.phone')];
+const images = phones.map(phone => phone.querySelector('img'));
 const dots = [...document.querySelectorAll('.dots button')];
 const preview = $('#preview');
 const updates = $('#updates');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const wrap = index => ((index % phones.length) + phones.length) % phones.length;
 
+const msPerScreen = 6000;
 let position = 0;
 let target = 0;
-let timer;
 let frame;
+let lastFrame;
+let snap;
 let drag;
 let playing = !reduce.matches;
 let visible = true;
@@ -29,54 +32,69 @@ function draw() {
     phone.style.transform = 'translate(-50%, -50%) translate(' + x + '%, ' + y +
       '%) perspective(1200px) rotateZ(' + (side * 8) + 'deg) rotateY(' +
       (-29 * side) + 'deg) scale(' + scale + ')';
-    phone.style.zIndex = Math.round(100 * (1 + depth));
-    phone.style.setProperty('--shade', (1 - depth) * 0.22);
-    phone.toggleAttribute('data-front', depth > .83);
+    phone.style.zIndex = Math.round(4 * (1 + depth));
+    images[index].style.opacity = 1 - (1 - depth) * 0.22;
   });
 }
 
-function select(next, announce = true) {
-  cancelAnimationFrame(frame);
+function markCurrent(next) {
   target = next;
-  const current = wrap(target);
+  const current = wrap(next);
   dots.forEach((dot, index) => dot.setAttribute('aria-current', String(index === current)));
-  phones.forEach((phone, index) => { phone.tabIndex = index === current ? 0 : -1; });
-  if (announce) $('#announce').textContent = phones[current].dataset.name;
-  if (preview.open) showScreen(current);
-  const start = performance.now();
-  const initial = position;
-  function turn(now) {
-    const t = reduce.matches || preview.open ? 1 : Math.min(1, (now - start) / 820);
-    position = initial + (target - initial) * t * t * (3 - 2 * t);
-    draw();
-    if (t < 1) frame = requestAnimationFrame(turn);
+  phones.forEach((phone, index) => {
+    phone.tabIndex = index === current ? 0 : -1;
+    phone.toggleAttribute('data-front', index === current);
+  });
+}
+
+// One clock drives both the continuous orbit and the short glide after input.
+// Clamp long frames so a stalled browser never jumps across several screens.
+function tick(now) {
+  const elapsed = Math.min(now - (lastFrame ?? now), 64);
+  lastFrame = now;
+  if (snap) {
+    snap.elapsed += elapsed;
+    const t = Math.min(1, snap.elapsed / 480);
+    position = snap.from + (target - snap.from) * (1 - (1 - t) ** 3);
+    if (t === 1) snap = null;
+  } else {
+    position += elapsed / msPerScreen;
+    const next = Math.round(position);
+    if (next !== target) markCurrent(next);
   }
-  if (initial === target || reduce.matches || preview.open) turn(start + 820);
-  else frame = requestAnimationFrame(turn);
+  draw();
+  if (playing || snap) frame = requestAnimationFrame(tick);
 }
 
 function schedule() {
-  clearTimeout(timer);
-  const active = playing && !drag && visible && !document.hidden && !preview.open && !updates.open;
-  gallery.classList.toggle('stopped', !active);
-  if (active) {
-    timer = setTimeout(() => {
-      select(target + 1, false);
-      schedule();
-    }, 6200);
-  }
+  cancelAnimationFrame(frame);
+  lastFrame = null;
+  const visibleNow = visible && !drag && !document.hidden && !preview.open && !updates.open;
+  gallery.classList.toggle('stopped', !visibleNow || !playing);
+  if (visibleNow && (playing || snap)) frame = requestAnimationFrame(tick);
 }
 
 function play(on) {
   playing = on;
+  if (on) snap = null;
   $('.motion').setAttribute('aria-label', on ? 'Pause rotation' : 'Start rotation');
   $('.motion use').setAttribute('href', on ? '#i-pause' : '#i-play');
   schedule();
 }
 
-function go(to) {
+function go(next) {
+  markCurrent(next);
+  const current = wrap(next);
+  $('#announce').textContent = phones[current].dataset.name;
+  if (preview.open) showScreen(current);
+  if (reduce.matches || preview.open || position === next) {
+    snap = null;
+    position = next;
+    draw();
+  } else {
+    snap = { from: position, elapsed: 0 };
+  }
   play(false);
-  select(to);
 }
 
 function nearest(index) {
@@ -84,7 +102,7 @@ function nearest(index) {
 }
 
 function showScreen(index) {
-  const image = phones[index].querySelector('img');
+  const image = images[index];
   $('#preview img').src = image.src;
   $('#preview img').alt = image.alt;
   $('#screen-title').textContent = phones[index].dataset.name;
@@ -136,7 +154,7 @@ stage.addEventListener('pointermove', event => {
     play(false);
     stage.setPointerCapture(event.pointerId);
     stage.classList.add('dragging');
-    cancelAnimationFrame(frame);
+    snap = null;
   }
   position = drag.start - delta / drag.step;
   draw();
@@ -147,7 +165,7 @@ function endDrag(event) {
   if (moved) {
     const distance = position - drag.start;
     const extra = Math.abs(distance) > .18 ? Math.sign(distance) * .3 : 0;
-    select(Math.round(position + extra));
+    go(Math.round(position + extra));
   }
   drag = null;
   stage.classList.remove('dragging');
@@ -161,7 +179,8 @@ new IntersectionObserver(([entry]) => {
   visible = entry.isIntersecting;
   schedule();
 }).observe(gallery);
-select(0, false);
+markCurrent(0);
+draw();
 play(playing);
 
 // The hash is also the desktop QR destination and the README install link.
