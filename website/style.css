@@ -43,7 +43,7 @@ button,summary { cursor: pointer }
     radial-gradient(ellipse 53% 62% at 80% 53%, #d049172e 0%,#9c3a2115 51%,transparent 85%),
     linear-gradient(105deg,#0d0c0f7d 30%,transparent 70%);
 }
-header, nav, .brand, .github, .github span, .button, .eyebrow, .version, .actions, .controls, .dots, footer, .inline, .checks, .build, .source, .setup, #preview div { display: flex; align-items: center }
+header, nav, .brand, .github, .github span, .button, .eyebrow, .version, .actions, footer, .inline, .checks, .build, .source, .setup, #preview div { display: flex; align-items: center }
 header { position: relative; z-index: 10; height: clamp(78px,10vh,104px); gap: clamp(30px,4.2vw,70px) }
 .brand { margin-left: -.19em; font-size: 26px; font-weight: 800; letter-spacing: -.047em; line-height: 1; gap: 7px; width: max-content; color: var(--text) }
 .brand b { color: var(--orange); font-weight: 800 }
@@ -110,18 +110,10 @@ em { color: var(--orange); font-style: normal }
 .phone[data-front] { cursor: zoom-in }
 .phone img { display: block; width: 100%; height: auto; border-radius: 12.8% / 5.76%; pointer-events: none; will-change: opacity }
 .phone:not(:first-child):not([style]) { visibility: hidden }
-.controls, #preview div { gap: 12px; justify-content: center }
-.controls { margin-top: 10px; color: #fff }
-.controls button,.close,#preview button,.copy-url,.menu { align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; display: inline-flex; flex: none }
+.close,#preview button,.copy-url,.menu { align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; display: inline-flex; flex: none }
 .menu { display: none }
-.controls .back,.controls .forward,.close,#preview button { border: 1px solid #ffffff38; background: #11101499; backdrop-filter: blur(12px) }
-.controls button:hover,.close:hover,#preview button:hover,.copy-url:hover { color: var(--orange); border-color: currentColor }
-.dots { justify-content: center }
-.dots button { width: 19px; transition: width .25s }
-.dots button::before { content:""; width: 6px; height: 6px; border-radius: 9px; background: #e8ded8a6; transition: width .25s, background-color .25s }
-.dots button:hover::before { background: white }
-.dots button[aria-current="true"] { width: 36px }
-.dots button[aria-current="true"]::before { width: 24px; background: var(--orange) }
+.close,#preview button { border: 1px solid #ffffff38; background: #11101499; backdrop-filter: blur(12px) }
+.close:hover,#preview button:hover,.copy-url:hover { color: var(--orange); border-color: currentColor }
 
 .features { display: grid; grid-template-columns: repeat(3,1fr); gap: 6%; padding-block: clamp(54px,6vw,96px) }
 .features .icon { color: var(--orange); width: 29px; height: 29px; stroke-width: 1.6 }
@@ -168,7 +160,7 @@ dialog p { font-size: 15px; margin-top: 14px }
 .status { color: var(--orange); display: block }
 #preview { background: transparent; border: 0; text-align: center; width: min(550px,98%); padding: 0 6px }
 #preview img { width: auto; height: min(77svh,161vw); border-radius: 20px; display: block; margin: auto; box-shadow: 0 0 0 1px var(--line) }
-#preview div { margin-top: 18px }
+#preview div { margin-top: 18px; gap: 12px; justify-content: center }
 #preview strong { width: 175px }
 #preview .close { top: 4px; right: 4px; background: #18161a }
 

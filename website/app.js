@@ -3,7 +3,6 @@ const gallery = $('.gallery');
 const stage = $('.stage');
 const phones = [...document.querySelectorAll('.phone')];
 const images = phones.map(phone => phone.querySelector('img'));
-const dots = [...document.querySelectorAll('.dots button')];
 const preview = $('#preview');
 const updates = $('#updates');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -40,7 +39,6 @@ function draw() {
 function markCurrent(next) {
   target = next;
   const current = wrap(next);
-  dots.forEach((dot, index) => dot.setAttribute('aria-current', String(index === current)));
   phones.forEach((phone, index) => {
     phone.tabIndex = index === current ? 0 : -1;
     phone.toggleAttribute('data-front', index === current);
@@ -107,18 +105,16 @@ function enlarge(index) {
   go(nearest(index));
 }
 
-dots.forEach((dot, index) => {
-  dot.addEventListener('click', () => go(nearest(index)));
-});
 phones.forEach((phone, index) => {
   phone.addEventListener('click', event => {
     if (!event.detail || !moved) enlarge(index);
   });
 });
 
+preview.querySelector('.back').onclick = () => go(target - 1);
+preview.querySelector('.forward').onclick = () => go(target + 1);
+
 for (const section of [gallery, preview]) {
-  section.querySelector('.back').onclick = () => go(target - 1);
-  section.querySelector('.forward').onclick = () => go(target + 1);
   section.addEventListener('keydown', event => {
     if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
     event.preventDefault();
