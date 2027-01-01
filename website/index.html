@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d0c0e">
+  <title>FoxSway — YouTube and YouTube Music for Android</title>
+  <meta name="description" content="Watch YouTube and listen to YouTube Music in one free, open-source Android app with uBlock Origin support, background audio and picture-in-picture.">
+  <link rel="canonical" href="https://darshan-bari.github.io/FoxSway/">
+  <meta property="og:title" content="FoxSway for Android">
+  <meta property="og:description" content="YouTube and YouTube Music together, with uBlock Origin support.">
+  <meta property="og:image" content="https://darshan-bari.github.io/FoxSway/assets/social-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="assets/foxsway.svg">
+  <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body id="top">
+  <svg width="0" height="0" class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .6a11.6 11.6 0 0 0-3.67 22.6c.58.11.79-.25.79-.56v-2.16c-3.23.7-3.91-1.36-3.91-1.36-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.03 1.77 2.72 1.26 3.38.96.1-.75.4-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.74 0-1.27.46-2.31 1.2-3.12-.12-.3-.52-1.48.12-3.08 0 0 .98-.31 3.19 1.19a11.2 11.2 0 0 1 5.8 0c2.22-1.5 3.19-1.19 3.19-1.19.64 1.6.24 2.78.12 3.08.75.81 1.2 1.85 1.2 3.12 0 4.46-2.72 5.44-5.31 5.73.42.36.79 1.06.79 2.14v3.19c0 .31.21.68.8.56A11.6 11.6 0 0 0 12 .6Z"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="i-sync" viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 13.6-4.7L20 9m0-5v5h-5m5 4a8 8 0 0 1-13.6 4.7L4 15m0 5v-5h5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="i-go" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="3" d="M8.5 5v14m7-14v14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l13-8z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.06 6.4L22 9.45l-5.05 5.02L18.15 21 12 17.79 5.85 21l1.2-6.53L2 9.45 8.94 8.4z"/></symbol>
+    <symbol id="i-android" viewBox="0 0 24 24"><path d="m5.5 3 2 3.6m11-3.6-2 3.6"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M.4 17a11.6 11.6 0 1 1 23.2 0H.4zm5.3-4.6a1.1 1.1 0 1 0 2.2 0 1.1 1.1 0 1 0-2.2 0zm10.4 0a1.1 1.1 0 1 0 2.2 0 1.1 1.1 0 1 0-2.2 0z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 3.8 5v6c0 5.3 3.5 9 8.2 11 4.7-2 8.2-5.7 8.2-11V5zM8.5 11.5h7"/></symbol>
+    <symbol id="i-audio" viewBox="0 0 24 24"><path d="M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-9v4"/></symbol>
+    <symbol id="i-pip" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><rect x="12" y="11" width="7" height="6" rx="1"/><path d="m6 8 3 3M6 11h3V8"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></symbol>
+  </svg>
+  <a href="#main" class="skip">Skip to content</a>
+  <div class="intro">
+    <header class="wrap">
+      <a class="brand" href="#top" aria-label="FoxSway home"><img width="44" height="44" src="assets/foxsway.svg" alt=""><span>Fox<b>Sway</b></span></a>
+      <nav id="nav" aria-label="Main">
+        <a href="#features">Features</a>
+        <a href="#install">Install</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a class="github" href="https://github.com/Darshan-Bari/FoxSway" aria-label="Star FoxSway on GitHub"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg> GitHub <span><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg> <b id="stars">{{stars}}</b></span></a>
+      <button class="menu" aria-label="Navigation menu" aria-controls="nav" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+    </header>
+
+    <main id="main" class="wrap hero">
+      <div class="copy">
+        <div class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-android"/></svg> Android 8.0+ <i></i> Free &amp; open source</div>
+        <h1>YouTube.<br>YouTube Music.<br><em>One app.</em></h1>
+        <p>Add uBlock Origin to both sites. Listen in the background or watch in picture-in-picture.</p>
+        <div class="actions">
+          <a class="button primary" href="https://github.com/Darshan-Bari/FoxSway/releases/latest/download/FoxSway-arm64-v8a.apk"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg> Download APK</a>
+          <a class="button secondary" href="#obtainium"><svg class="icon" aria-hidden="true"><use href="#i-sync"/></svg> Add to Obtainium</a>
+        </div>
+        <div class="version">
+          <a href="https://github.com/Darshan-Bari/FoxSway/releases/latest">{{version}}</a><i></i>ARM64<i></i>{{arm64-v8a}}
+          <a href="#install">Other builds <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+      </div>
+
+      <section class="gallery" aria-label="FoxSway screenshots" aria-roledescription="carousel">
+        <div class="stage">
+          <div class="orbit" aria-hidden="true"><span></span><span></span></div>
+          <div class="phones">
+            <button class="phone" data-name="FoxSway Home" aria-label="View FoxSway Home screenshot">
+              <img width="720" height="1600" src="assets/home.png" draggable="false" alt="YouTube, YouTube Music and uBlock Origin setup on the FoxSway home screen." fetchpriority="high">
+            </button>
+            <button class="phone" data-name="YouTube Music" aria-label="View YouTube Music screenshot" tabindex="-1">
+              <img width="720" height="1600" src="assets/music.png" draggable="false" alt="Song mixes in YouTube Music with playback controls at the bottom.">
+            </button>
+            <button class="phone" data-name="Now playing" aria-label="View Now playing screenshot" tabindex="-1">
+              <img width="720" height="1600" src="assets/music-playing.png" draggable="false" alt="A track playing while browsing YouTube Music results.">
+            </button>
+            <button class="phone" data-name="Accounts" aria-label="View Accounts screenshot" tabindex="-1">
+              <img width="720" height="1600" src="assets/accounts.png" draggable="false" alt="The shared account chooser for YouTube and Music.">
+            </button>
+            <button class="phone" data-name="YouTube" aria-label="View YouTube screenshot" tabindex="-1">
+              <img width="720" height="1600" src="assets/youtube.png" draggable="false" alt="The YouTube mobile feed and search inside FoxSway.">
+            </button>
+          </div>
+        </div>
+        <div class="controls">
+          <button class="back" aria-label="Previous screenshot"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg></button>
+          <div class="dots"><button aria-label="Show FoxSway Home"></button><button aria-label="Show YouTube Music"></button><button aria-label="Show Now playing"></button><button aria-label="Show Accounts"></button><button aria-label="Show YouTube"></button></div>
+          <button class="forward" aria-label="Next screenshot"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+          <button class="motion" aria-label="Pause rotation"><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg></button>
+        </div>
+        <div class="visually-hidden" id="announce" aria-live="polite"></div>
+      </section>
+    </main>
+  </div>
+
+  <section id="features" aria-label="Features" class="wrap features">
+    <article><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>
+      <h2>uBlock Origin</h2>
+      <p>Install the extension from Mozilla Add-ons on FoxSway’s home screen. Review permissions before you enable it.</p>
+    </article>
+    <article><svg class="icon" aria-hidden="true"><use href="#i-audio"/></svg>
+      <h2>Background audio</h2>
+      <p>Lock your screen or switch apps. When Music allows background playback, control it from the lock screen.</p>
+    </article>
+    <article><svg class="icon" aria-hidden="true"><use href="#i-pip"/></svg>
+      <h2>Picture-in-picture</h2>
+      <p>Drag a video down to browse recommendations. Press Android Home to keep watching over another app.</p>
+    </article>
+  </section>
+
+  <section id="install" class="wrap split">
+    <div>
+      <h2>Get FoxSway</h2>
+      <p>Choose one APK for your device. Open the downloaded file and follow the Android install prompt.</p>
+      <a class="inline" href="#obtainium">Track updates with Obtainium <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    </div>
+    <div>
+      <a class="build" href="https://github.com/Darshan-Bari/FoxSway/releases/latest/download/FoxSway-arm64-v8a.apk">
+        <span><strong>ARM64</strong><small>Most Android phones</small></span>
+        <span>{{arm64-v8a}} <svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></span>
+      </a>
+      <a class="build" href="https://github.com/Darshan-Bari/FoxSway/releases/latest/download/FoxSway-armeabi-v7a.apk">
+        <span><strong>ARMv7</strong><small>32-bit ARM devices</small></span>
+        <span>{{armeabi-v7a}} <svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></span>
+      </a>
+      <a class="build" href="https://github.com/Darshan-Bari/FoxSway/releases/latest/download/FoxSway-x86_64.apk">
+        <span><strong>x86-64</strong><small>Compatible emulators</small></span>
+        <span>{{x86_64}} <svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></span>
+      </a>
+      <div class="checks"><a href="https://github.com/Darshan-Bari/FoxSway/releases/latest/download/SHA256SUMS.txt">SHA-256 checksums</a><a href="https://github.com/Darshan-Bari/FoxSway/releases/latest">Release notes <svg class="icon" aria-hidden="true"><use href="#i-go"/></svg></a></div>
+    </div>
+  </section>
+
+  <section id="faq" class="wrap split">
+    <div><h2>Questions</h2><a href="https://github.com/Darshan-Bari/FoxSway/issues" class="inline">Report an issue <svg class="icon" aria-hidden="true"><use href="#i-go"/></svg></a></div>
+    <div>
+      <details><summary>Do I need Firefox or a Google account?</summary>
+        <p>No. FoxSway includes Mozilla GeckoView and opens both mobile sites directly. To sign in, choose Accounts on Home. Check for accounts.google.com before entering your details. Google may restrict in-app sign-in.</p>
+      </details>
+      <details><summary>Does uBlock Origin block every ad?</summary>
+        <p>Filtering varies as YouTube and filter lists change. Select uBlock Origin on Home, review the permissions and install it. Refresh the page after you see Enabled. You can manage it in Settings.</p>
+      </details>
+      <details><summary>How can I get back to FoxSway Home?</summary>
+        <p>Exit fullscreen, then tap the page with two fingers to open the menu. Choosing Home there pauses playback. Press your phone’s Home button instead if you want picture-in-picture or background audio.</p>
+      </details>
+      <details><summary>Why does playback sometimes stop?</summary>
+        <p>Background playback depends on the service, region and account. FoxSway doesn’t unlock Premium. Removing FoxSway from Recents ends the session. For video, check that Android allows picture-in-picture for FoxSway.</p>
+      </details>
+      <details><summary>How do updates work?</summary>
+        <p>Download the new release for the same architecture or <a href="#obtainium">use Obtainium</a> to track releases. Official builds use a dedicated signing key. If you used an old debug build, read the <a href="https://github.com/Darshan-Bari/FoxSway#get-started">migration notes</a> first.</p>
+      </details>
+    </div>
+  </section>
+
+  <footer class="wrap">
+    <a class="brand" href="#top" aria-label="FoxSway home"><img width="44" height="44" src="assets/foxsway.svg" alt=""><span>Fox<b>Sway</b></span></a>
+    <small>An independent project by <a href="https://github.com/Darshan-Bari">Darshan Bari</a>.</small>
+    <a href="https://github.com/Darshan-Bari/FoxSway/blob/main/LICENSE">MIT license</a>
+    <a href="https://github.com/Darshan-Bari/FoxSway/blob/main/docs/player-guide.md">Player guide</a>
+    <a href="https://github.com/Darshan-Bari/FoxSway/releases"><span id="downloads">{{downloads}}</span> APK downloads</a>
+  </footer>
+
+  <dialog id="updates" aria-labelledby="updates-title">
+    <button aria-label="Close" class="close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    <h2 id="updates-title">Add to Obtainium</h2>
+    <p>Track new FoxSway releases directly from GitHub. You’ll confirm the app in Obtainium.</p>
+    <div class="setup">
+      <img src="obtainium.svg" width="148" height="148" alt="Scan with an Android phone to open this setup page">
+      <div>
+        <strong>On your Android phone</strong>
+        <p><span class="scan">Scan this code to open the page on your phone. </span>Tap Open Obtainium, then Add. Confirm the APK for your device if prompted.</p>
+        <a class="button primary" href="obtainium://add/https://github.com/Darshan-Bari/FoxSway">Open Obtainium <svg class="icon" aria-hidden="true"><use href="#i-go"/></svg></a>
+      </div>
+    </div>
+    <p>If the app doesn’t open, <a href="https://obtainium.imranr.dev/">get Obtainium</a> or paste this URL into its Add app screen.</p>
+    <div class="source"><input aria-label="FoxSway source URL" value="https://github.com/Darshan-Bari/FoxSway" readonly><button aria-label="Copy source URL" class="copy-url"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+    <small class="status" role="status"></small>
+  </dialog>
+
+  <dialog id="preview" aria-labelledby="screen-title">
+    <button aria-label="Close screenshot" class="close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    <img alt="">
+    <div><button aria-label="Previous screenshot" class="back"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg></button>
+      <strong id="screen-title" aria-live="polite"></strong>
+      <button aria-label="Next screenshot" class="forward"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button></div>
+  </dialog>
+</body>
+</html>
