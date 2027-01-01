@@ -6,7 +6,7 @@ const images = [...device.querySelectorAll('img')];
 const preview = $('#preview');
 const updates = $('#updates');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-const slideInterval = 3500;
+const slideInterval = 1500;
 const wrap = index => ((index % images.length) + images.length) % images.length;
 
 let position = 0;
