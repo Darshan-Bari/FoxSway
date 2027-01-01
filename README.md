@@ -8,6 +8,13 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Darshan-Bari/FoxSway/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FDarshan-Bari%2FFoxSway%2Fbadges%2Fapk-downloads.json&amp;logo=android&amp;logoColor=white&amp;labelColor=24232d&amp;color=c64e09" alt="APK downloads"></a>
+  <a href="https://github.com/Darshan-Bari/FoxSway/stargazers"><img src="https://img.shields.io/github/stars/Darshan-Bari/FoxSway?label=Stars&amp;logo=github&amp;labelColor=24232d&amp;color=ae6103&amp;style=flat" alt="GitHub stars"></a>
+  <a href="https://github.com/Darshan-Bari/FoxSway/releases/latest"><img src="https://img.shields.io/github/v/release/Darshan-Bari/FoxSway?label=Release&amp;labelColor=24232d&amp;color=276e68" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Darshan-Bari/FoxSway?label=License&amp;labelColor=24232d&amp;color=6552a1" alt="License"></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/Darshan-Bari/FoxSway/releases/latest/download/FoxSway-arm64-v8a.apk"><img src="branding/foxsway/download-android.svg" width="281" alt="Download the latest FoxSway APK for ARM64"></a><br>
   <sub>Android 8.0+ · <a href="https://github.com/Darshan-Bari/FoxSway/releases/latest">Other devices, checksums and release notes</a></sub>
 </p>
