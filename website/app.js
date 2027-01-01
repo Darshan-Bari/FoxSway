@@ -6,6 +6,7 @@ const images = [...device.querySelectorAll('img')];
 const preview = $('#preview');
 const updates = $('#updates');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const slideInterval = 3500;
 const wrap = index => ((index % images.length) + images.length) % images.length;
 
 let position = 0;
@@ -13,7 +14,6 @@ let current = 0;
 let drag;
 let moved = false;
 let visible = false;
-let hovering = false;
 let timer;
 let frame;
 
@@ -30,9 +30,9 @@ function draw(value) {
 
 function schedule() {
   clearTimeout(timer);
-  if (!visible || document.hidden || reduce.matches || drag || hovering ||
-      device.matches(':focus-visible') || preview.open || updates.open) return;
-  timer = setTimeout(() => show(current + 1, true), 6200);
+  if (!visible || document.hidden || drag || device.matches(':focus-visible') ||
+      preview.open || updates.open) return;
+  timer = setTimeout(() => show(current + 1, true), slideInterval);
 }
 
 function show(index, automatic = false) {
@@ -54,7 +54,7 @@ function show(index, automatic = false) {
   } else {
     const start = position;
     const startTime = performance.now();
-    const duration = automatic ? 680 : 340;
+    const duration = automatic ? 500 : 340;
     function slide(now) {
       const t = Math.min(1, Math.max(0, now - startTime) / duration);
       const progress = automatic ? t * t * (3 - 2 * t) : 1 - (1 - t) ** 3;
@@ -118,14 +118,6 @@ window.addEventListener('pointerup', endDrag);
 window.addEventListener('pointercancel', endDrag);
 device.addEventListener('focus', schedule);
 device.addEventListener('blur', schedule);
-stage.addEventListener('pointerenter', event => {
-  hovering = event.pointerType === 'mouse';
-  schedule();
-});
-stage.addEventListener('pointerleave', () => {
-  hovering = false;
-  schedule();
-});
 document.addEventListener('visibilitychange', schedule);
 reduce.addEventListener('change', () => show(current));
 new IntersectionObserver(([entry]) => {
