@@ -6,7 +6,7 @@ const images = phones.map(phone => phone.querySelector('img'));
 const preview = $('#preview');
 const updates = $('#updates');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-const slideInterval = 1500;
+const slideInterval = 3000;
 const circle = 2 * Math.PI;
 const wrap = index => ((index % phones.length) + phones.length) % phones.length;
 
