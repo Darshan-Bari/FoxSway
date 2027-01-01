@@ -1,93 +1,107 @@
 const $ = selector => document.querySelector(selector);
 const gallery = $('.gallery');
 const stage = $('.stage');
-const device = $('.device');
-const vinyl = $('.vinyl');
-const images = [...device.querySelectorAll('img')];
+const phones = [...stage.querySelectorAll('.phone')];
+const images = phones.map(phone => phone.querySelector('img'));
 const preview = $('#preview');
 const updates = $('#updates');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const slideInterval = 1500;
-const wrap = index => ((index % images.length) + images.length) % images.length;
-
-// Two passes through the gallery make one turn of the record.
-const turnDuration = slideInterval * images.length * 2;
-const turn = $('.record-label').animate(
-  [{ transform: 'rotate(0turn)' }, { transform: 'rotate(1turn)' }],
-  { duration: turnDuration, iterations: Infinity }
-);
-turn.pause();
+const circle = 2 * Math.PI;
+const wrap = index => ((index % phones.length) + phones.length) % phones.length;
 
 let position = 0;
-let current = 0;
+let phase = 0;
+let current;
+let snap;
 let drag;
 let moved = false;
 let visible = false;
-let timer;
+let rotating = false;
 let frame;
+let lastFrame;
+let timer;
 
-// Slide the next page over the previous one, like switching Android apps.
-// Reuse the same five images and wrap each one outside the visible screen.
-function draw(value) {
-  position = value;
-  images.forEach((image, index) => {
-    const distance = index - position;
-    const offset = distance - images.length * Math.round(distance / images.length);
-    const hidden = Math.abs(offset) >= 1;
-    if (image.hidden !== hidden) image.hidden = hidden;
-    if (hidden) return;
-    const depth = Math.max(0, -offset);
-    const x = offset < 0 ? offset * 32 : offset * 101;
-    image.style.zIndex = offset < 0 ? 0 : 1;
-    image.style.transform = 'translateX(' + x + '%) scale(' + (1 - depth * .1) + ')';
-    image.style.opacity = 1 - depth * .55;
+function select(index) {
+  current = index;
+  const front = wrap(index);
+  phones.forEach((phone, i) => {
+    phone.tabIndex = i === front ? 0 : -1;
+    phone.toggleAttribute('data-front', i === front);
   });
 }
 
+// Only the centers travel around the ellipse. Each screen faces the viewer.
+function draw() {
+  phones.forEach((phone, index) => {
+    const angle = (index - position) * circle / phones.length;
+    const depth = (1 + Math.cos(angle)) / 2;
+    const x = 85 * Math.sin(angle);
+    const y = -42 * (1 - depth);
+    const scale = .52 + .48 * depth;
+    phone.style.transform = 'translate(-50%, -50%) translate(' + x + '%, ' + y + '%) scale(' + scale + ')';
+    phone.style.zIndex = Math.round(depth * 100);
+    images[index].style.opacity = .56 + .44 * depth;
+  });
+}
+
+function tick(now) {
+  const elapsed = Math.min(now - (lastFrame ?? now), 64);
+  lastFrame = now;
+  if (snap) {
+    snap.elapsed += elapsed;
+    const progress = Math.min(1, snap.elapsed / 420);
+    position = snap.from + (current - snap.from) * (1 - (1 - progress) ** 3);
+    if (progress === 1) snap = null;
+  } else {
+    // Ease past each front position without stopping between screens.
+    phase += elapsed / slideInterval;
+    position = phase - .78 * Math.sin(phase * circle) / circle;
+    const nearest = Math.round(position);
+    if (nearest !== current) select(nearest);
+  }
+  draw();
+  if (rotating || snap) frame = requestAnimationFrame(tick);
+}
+
 function schedule() {
+  cancelAnimationFrame(frame);
   clearTimeout(timer);
-  const active = visible && !document.hidden && !drag && !device.matches(':focus-visible') &&
-    !preview.open && !updates.open;
-  if (active && !reduce.matches) turn.play();
-  else turn.pause();
-  if (active) timer = setTimeout(() => show(current + 1, true), slideInterval);
+  lastFrame = null;
+  const ready = visible && !document.hidden && !drag && !preview.open && !updates.open;
+  const automatic = ready && !gallery.querySelector(':focus-visible');
+  rotating = automatic && !reduce.matches;
+  if (rotating || (ready && snap)) frame = requestAnimationFrame(tick);
+  if (automatic && reduce.matches) timer = setTimeout(() => show(current + 1, true), slideInterval);
 }
 
 function show(index, automatic = false) {
-  cancelAnimationFrame(frame);
-  current = index;
+  select(index);
+  phase = index;
   const image = images[wrap(index)];
-  const name = image.dataset.name;
-  device.setAttribute('aria-label', 'Enlarge ' + name + ' screenshot');
   if (preview.open) {
     $('#preview img').src = image.src;
     $('#preview img').alt = image.alt;
-    $('#screen-title').textContent = name;
+    $('#screen-title').textContent = image.dataset.name;
   } else if (!automatic) {
-    $('#announce').textContent = name;
+    $('#announce').textContent = image.dataset.name;
   }
-
   if (reduce.matches || preview.open || position === index) {
-    draw(index);
+    snap = null;
+    position = index;
+    draw();
   } else {
-    const start = position;
-    const startTime = performance.now();
-    const duration = automatic ? 560 : 340;
-    function slide(now) {
-      const t = Math.min(1, Math.max(0, now - startTime) / duration);
-      const progress = automatic ? t * t * (3 - 2 * t) : 1 - (1 - t) ** 3;
-      draw(start + (index - start) * progress);
-      if (t < 1) frame = requestAnimationFrame(slide);
-    }
-    frame = requestAnimationFrame(slide);
+    snap = { from: position, elapsed: 0 };
   }
   schedule();
 }
 
-device.addEventListener('click', event => {
-  if (event.detail && moved) return;
-  preview.showModal();
-  show(Math.round(position));
+phones.forEach((phone, index) => {
+  phone.addEventListener('click', event => {
+    if (event.detail && moved) return;
+    preview.showModal();
+    show(index);
+  });
 });
 preview.querySelector('.back').onclick = () => show(current - 1);
 preview.querySelector('.forward').onclick = () => show(current + 1);
@@ -96,56 +110,28 @@ for (const section of [gallery, preview]) {
     if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
     event.preventDefault();
     show(current + (event.key === 'ArrowRight' ? 1 : -1));
+    if (section === gallery) phones[wrap(current)].focus({ preventScroll: true });
   });
 }
 
 stage.addEventListener('pointerdown', event => {
   if (event.button !== 0 || !event.isPrimary) return;
-  cancelAnimationFrame(frame);
   moved = false;
-  drag = { id: event.pointerId, x: event.clientX, start: position, width: device.clientWidth };
+  drag = { id: event.pointerId, x: event.clientX, start: position, width: phones[0].offsetWidth };
   schedule();
-  if (vinyl.contains(event.target)) {
-    const bounds = vinyl.getBoundingClientRect();
-    const cx = bounds.left + bounds.width / 2;
-    const cy = bounds.top + bounds.height / 2;
-    // Swiping across the spindle is a straight swipe, not half a revolution.
-    const angle = e => {
-      const x = e.clientX - cx;
-      const y = e.clientY - cy;
-      return Math.hypot(x, y) < bounds.width * .08 ? null : Math.atan2(y, x);
-    };
-    const last = angle(event);
-    if (last !== null) drag.record = { angle, last, radians: 0, time: turn.currentTime };
-  }
 });
 stage.addEventListener('pointermove', event => {
   if (event.pointerId !== drag?.id) return;
-  let pages = (drag.x - event.clientX) / drag.width;
-  const record = drag.record;
-  if (record) {
-    const angle = record.angle(event);
-    // Unwrap the angle and ignore jumps across the spindle.
-    if (angle !== null && record.last !== null) {
-      const delta = angle - record.last;
-      record.radians += Math.atan2(Math.sin(delta), Math.cos(delta));
-    }
-    record.last = angle;
-    pages = record.radians * images.length / (2 * Math.PI);
-  }
-  if (!moved && Math.abs(pages) * drag.width < 7) return;
+  const delta = drag.x - event.clientX;
+  if (!moved && Math.abs(delta) < 7) return;
   if (!moved) {
     moved = true;
     stage.setPointerCapture(event.pointerId);
     stage.classList.add('dragging');
+    snap = null;
   }
-  if (record) {
-    const time = record.time + record.radians / (2 * Math.PI) * turnDuration;
-    turn.currentTime = ((time % turnDuration) + turnDuration) % turnDuration;
-    draw(drag.start + pages);
-  } else {
-    draw(drag.start + Math.max(-1, Math.min(1, pages)));
-  }
+  position = drag.start + delta / drag.width;
+  draw();
 });
 
 function endDrag(event) {
@@ -154,28 +140,25 @@ function endDrag(event) {
   const start = Math.round(drag.start);
   drag = null;
   stage.classList.remove('dragging');
-  if (moved && event.type === 'pointerup' && Math.abs(distance) > .16) {
-    show(start + (Math.round(distance) || Math.sign(distance)));
-  } else if (position !== start || current !== start) {
-    show(start);
-  } else {
+  if (!moved) {
     schedule();
+    return;
   }
+  const advance = event.type === 'pointerup' && Math.abs(distance) > .16;
+  show(advance ? start + (Math.round(distance) || Math.sign(distance)) : start);
 }
 window.addEventListener('pointerup', endDrag);
 window.addEventListener('pointercancel', endDrag);
-device.addEventListener('focus', schedule);
-device.addEventListener('blur', schedule);
+gallery.addEventListener('focusin', schedule);
+gallery.addEventListener('focusout', schedule);
 document.addEventListener('visibilitychange', schedule);
-reduce.addEventListener('change', () => {
-  if (reduce.matches) turn.currentTime = 0;
-  show(current);
-});
+reduce.addEventListener('change', () => show(current, true));
 new IntersectionObserver(([entry]) => {
   visible = entry.isIntersecting;
   schedule();
 }).observe(gallery);
-draw(0);
+select(0);
+draw();
 
 // The hash is also the desktop QR destination and the README install link.
 function route() {
@@ -192,7 +175,7 @@ for (const dialog of [updates, preview]) {
     dialog.close();
     // A pointer dismissal can restore the keyboard focus ring after an arrow
     // key was used in the preview. Only keyboard dismissal should keep it.
-    if (dialog === preview && event.detail) device.blur();
+    if (dialog === preview && event.detail) gallery.querySelector(':focus')?.blur();
   }
   dialog.querySelector('.close').onclick = dismiss;
   dialog.addEventListener('click', event => {
@@ -202,6 +185,9 @@ for (const dialog of [updates, preview]) {
         event.clientY < rect.top || event.clientY > rect.bottom) dismiss(event);
   });
   dialog.addEventListener('close', () => {
+    if (dialog === preview && gallery.querySelector(':focus-visible')) {
+      phones[wrap(current)].focus({ preventScroll: true });
+    }
     if (dialog === updates && location.hash === '#obtainium') {
       history.replaceState(null, '', location.pathname + location.search);
     }

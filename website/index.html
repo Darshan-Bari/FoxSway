@@ -61,22 +61,25 @@
         </div>
       </div>
 
-      <section class="gallery" aria-label="FoxSway screenshots" aria-roledescription="carousel">
+      <section class="gallery" aria-label="FoxSway screenshots" aria-roledescription="carousel" aria-describedby="gallery-help">
         <div class="stage">
-          <div class="vinyl" aria-hidden="true">
-            <div class="record-label">FoxSway</div>
-          </div>
-          <button class="device" aria-label="Enlarge FoxSway Home screenshot" aria-describedby="gallery-help" aria-haspopup="dialog">
-            <span class="screen">
-              <img data-name="FoxSway Home" width="720" height="1600" src="assets/home.png" draggable="false" alt="YouTube, YouTube Music and uBlock Origin setup on the FoxSway home screen." fetchpriority="high">
-              <img data-name="YouTube Music" width="720" height="1600" src="assets/music.png" draggable="false" alt="Song mixes in YouTube Music with playback controls at the bottom.">
-              <img data-name="Now playing" width="720" height="1600" src="assets/music-playing.png" draggable="false" alt="A track playing while browsing YouTube Music results.">
-              <img data-name="Accounts" width="720" height="1600" src="assets/accounts.png" draggable="false" alt="The shared account chooser for YouTube and Music.">
-              <img data-name="YouTube" width="720" height="1600" src="assets/youtube.png" draggable="false" alt="The YouTube mobile feed and search inside FoxSway.">
-            </span>
+          <button class="phone" aria-label="Enlarge FoxSway Home screenshot" aria-haspopup="dialog">
+            <img data-name="FoxSway Home" width="720" height="1600" src="assets/home.png" draggable="false" alt="YouTube, YouTube Music and uBlock Origin setup on the FoxSway home screen." fetchpriority="high">
+          </button>
+          <button class="phone" aria-label="Enlarge YouTube Music screenshot" aria-haspopup="dialog" tabindex="-1">
+            <img data-name="YouTube Music" width="720" height="1600" src="assets/music.png" draggable="false" alt="Song mixes in YouTube Music with playback controls at the bottom.">
+          </button>
+          <button class="phone" aria-label="Enlarge Now playing screenshot" aria-haspopup="dialog" tabindex="-1">
+            <img data-name="Now playing" width="720" height="1600" src="assets/music-playing.png" draggable="false" alt="A track playing while browsing YouTube Music results.">
+          </button>
+          <button class="phone" aria-label="Enlarge Accounts screenshot" aria-haspopup="dialog" tabindex="-1">
+            <img data-name="Accounts" width="720" height="1600" src="assets/accounts.png" draggable="false" alt="The shared account chooser for YouTube and Music.">
+          </button>
+          <button class="phone" aria-label="Enlarge YouTube screenshot" aria-haspopup="dialog" tabindex="-1">
+            <img data-name="YouTube" width="720" height="1600" src="assets/youtube.png" draggable="false" alt="The YouTube mobile feed and search inside FoxSway.">
           </button>
         </div>
-        <p class="visually-hidden" id="gallery-help">Swipe the phone, turn the record or use the left and right arrow keys to change screenshots.</p>
+        <p class="visually-hidden" id="gallery-help">Swipe or use the left and right arrow keys to browse. Select a phone to enlarge its screenshot.</p>
         <div class="visually-hidden" id="announce" aria-live="polite"></div>
       </section>
     </main>

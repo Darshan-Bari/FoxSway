@@ -85,49 +85,25 @@ h1 span { color: var(--orange); font-family: Georgia, "Times New Roman", serif; 
 .version span::before { content: ""; width: 3px; height: 3px; border-radius: 50%; background: #a29e98 }
 .version a:last-child { margin-left: 7px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #aaa39a }
 
-/* The disc slips out from behind the phone. Light stays fixed on the grooves
-   while the printed label turns around the spindle. */
-.gallery { width: min(100%, max(450px, 63svh)); justify-self: end; touch-action: pan-y pinch-zoom; user-select: none }
-.stage { position: relative; display: grid; place-items: center; aspect-ratio: 1 / 1.07; isolation: isolate; cursor: grab; -webkit-tap-highlight-color: transparent }
-.vinyl {
-  position: absolute; width: 85%; left: 22%; aspect-ratio: 1; border-radius: 50%; touch-action: pinch-zoom;
-  display: grid; place-items: center; color: #fff3d9; container-type: inline-size;
-  background:
-    repeating-radial-gradient(circle closest-side, #0000 0 1px, #0006 1.6px 2px, #fff1 2.6px, #0000 3px),
-    radial-gradient(circle closest-side, transparent 59%, #151515 59.5% 60%, transparent 60.6% 76%, #161616 76.6% 77.5%, transparent 78% 89%, #191919 90%, transparent 90.7%),
-    conic-gradient(#101011, #535250 40deg, #202020 56deg, #101010 83deg, #181818 122deg, #5a5957 166deg, #181818 181deg, #050505 218deg, #252525 268deg, #111 330deg, #101011);
-  box-shadow: inset 0 0 0 3px #101010, inset 0 0 0 4px #ffffff20, 0 0 0 1px #ffffff2b,
-    0 12px 16px -7px #2c0a0045, 0 32px 38px -22px #24150045;
-  transition: transform .95s cubic-bezier(.2,.76,.2,1);
+.intro { overflow: clip }
+.gallery { width: min(109%, max(450px, 75svh)); justify-self: center; margin-left: 6%; touch-action: pan-y pinch-zoom; user-select: none }
+.stage { position: relative; aspect-ratio: 1.03; isolation: isolate; cursor: grab; -webkit-tap-highlight-color: transparent }
+.stage::before, .stage::after {
+  content: ""; position: absolute; z-index: -1; inset: 27% -3% 20%; pointer-events: none;
+  border: 1px solid #f77a386e; border-radius: 50%; transform: rotate(-12deg);
 }
-.record-label {
-  width: 43%; aspect-ratio: 1; border-radius: 50%; text-align: center; padding-top: 5.5%;
-  background: url(assets/dusk.jpg) 88% center / cover;
-  font-size: 4.6cqw; line-height: 1; letter-spacing: -.05em; font-weight: 800;
-  box-shadow: 0 0 0 2px #0e0e0e, 0 0 0 3.2cqw #10101096, 0 0 0 3.5cqw #ffffff18;
-  pointer-events: none;
+.stage::after { inset: 29% -6% 23%; transform: rotate(-7deg); border-color: #f77a383b }
+.phone {
+  position: absolute; top: 59%; left: 50%; width: 38%; padding: .84%; cursor: zoom-in;
+  transform: translate(-50%,-50%); will-change: transform;
+  background: #101011; border-radius: 14.6% / 6.8%;
+  box-shadow: 0 0 0 1px #393634, inset 0 0 0 1px #a39f9b, inset 0 0 0 2px #252323,
+    0 6px 9px -4px #1a100a2e, 0 22px 35px -12px #3016004a;
 }
-.vinyl::after {
-  content: ""; position: absolute; width: 3%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
-  background: var(--bg); box-shadow: inset 0 1px 3px #100700b0, 0 1px #ffffff80, 0 0 0 1px #150c08;
-}
-.device {
-  position: absolute; width: 49%; display: block; background: #101011; padding: 1.1%; border-radius: 14.6% / 6.8%;
-  transform: translateX(-43%) rotate(-8deg); cursor: zoom-in;
-  box-shadow: 0 0 0 1px #3b3936, inset 0 0 0 1px #aaa7a0, inset 0 0 0 3px #242323,
-    0 7px 8px -4px #27170824, 0 26px 38px -13px #28160855;
-  transition: transform .85s cubic-bezier(.2,.76,.2,1);
-}
-/* Only enter on first render, never when reduced motion is switched off. */
-@starting-style {
-  .vinyl { transform: translateX(-39%) }
-  .device { transform: translateX(-19%) rotate(-1deg) }
-}
-.device::before, .device::after { position: absolute; content: ""; background: #302e2c; border-radius: 0 2px 2px 0; top: 18%; width: 1%; height: 13%; right: -1% }
-.device::after { top: 35%; height: 8% }
-.screen { display: block; position: relative; overflow: hidden; width: 100%; aspect-ratio: 9 / 20; background: black; border-radius: 12.8% / 5.76%; isolation: isolate }
-.screen img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; border-radius: inherit }
-.screen img:not(:first-child) { transform: translateX(100%) }
+.phone::before, .phone::after { position: absolute; content: ""; background: #302e2c; border-radius: 0 2px 2px 0; top: 18%; width: 1%; height: 13%; right: -1% }
+.phone::after { top: 35%; height: 8% }
+.phone img { display: block; width: 100%; height: auto; pointer-events: none; border-radius: 12.8% / 5.76%; will-change: opacity }
+.phone:not(:first-child):not([style]) { visibility: hidden }
 .stage.dragging, .dragging button { cursor: grabbing }
 .close, #preview button, .copy-url, .menu { align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; display: inline-flex; flex: none }
 .menu { display: none }
@@ -215,7 +191,9 @@ dialog p { font-size: 15px; margin-top: 14px }
   h1 { font-size: clamp(42px,10.9vw,68px); line-height: 1.04; margin-left: 0 }
   .actions,.version { justify-content: center }
   .copy p { margin: 18px auto 24px; max-width: 24em; font-size: 17px }
-  .gallery { width: min(93%,430px) }
+  .gallery { width: min(105%, 500px); margin: 0 }
+  .stage::before { inset-inline: -2% }
+  .stage::after { inset-inline: -4% }
   .features,.split { grid-template-columns: 1fr; gap: 32px; padding-block: 42px }
   .features article { display: grid; gap: 6px 16px }
   .features h2 { margin: 0; font-size: 19px }
