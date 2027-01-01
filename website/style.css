@@ -111,7 +111,7 @@ em { color: var(--orange); font-style: normal }
 .phone img { display: block; width: 100%; height: auto; border-radius: 12.8% / 5.76%; pointer-events: none; will-change: opacity }
 .phone:not(:first-child):not([style]) { visibility: hidden }
 .controls, #preview div { gap: 12px; justify-content: center }
-.controls { position: relative; margin-top: 10px; padding: 0 45px; color: #fff }
+.controls { margin-top: 10px; color: #fff }
 .controls button,.close,#preview button,.copy-url,.menu { align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; display: inline-flex; flex: none }
 .menu { display: none }
 .controls .back,.controls .forward,.close,#preview button { border: 1px solid #ffffff38; background: #11101499; backdrop-filter: blur(12px) }
@@ -122,8 +122,6 @@ em { color: var(--orange); font-style: normal }
 .dots button:hover::before { background: white }
 .dots button[aria-current="true"] { width: 36px }
 .dots button[aria-current="true"]::before { width: 24px; background: var(--orange) }
-.motion { position: absolute; left: calc(50% + 121px); color: #e2d6cf }
-.motion .icon { width: 15px }
 
 .features { display: grid; grid-template-columns: repeat(3,1fr); gap: 6%; padding-block: clamp(54px,6vw,96px) }
 .features .icon { color: var(--orange); width: 29px; height: 29px; stroke-width: 1.6 }
@@ -249,7 +247,6 @@ dialog p { font-size: 15px; margin-top: 14px }
   .copy .version { font-size: 11px }
   .source { padding-left: 9px; font-size: 10px }
   .version a:last-child { margin-left: 0 }
-  .motion { left: calc(50% + 105px) }
   footer { font-size: 12px }
 }
 @media(prefers-reduced-motion: reduce) {

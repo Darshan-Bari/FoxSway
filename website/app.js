@@ -16,7 +16,7 @@ let frame;
 let lastFrame;
 let snap;
 let drag;
-let playing = !reduce.matches;
+let rotating = false;
 let visible = true;
 
 // Project the five upright screens around a tilted ellipse. Depth controls
@@ -63,23 +63,16 @@ function tick(now) {
     if (next !== target) markCurrent(next);
   }
   draw();
-  if (playing || snap) frame = requestAnimationFrame(tick);
+  if (rotating || snap) frame = requestAnimationFrame(tick);
 }
 
 function schedule() {
   cancelAnimationFrame(frame);
   lastFrame = null;
   const visibleNow = visible && !drag && !document.hidden && !preview.open && !updates.open;
-  gallery.classList.toggle('stopped', !visibleNow || !playing);
-  if (visibleNow && (playing || snap)) frame = requestAnimationFrame(tick);
-}
-
-function play(on) {
-  playing = on;
-  if (on) snap = null;
-  $('.motion').setAttribute('aria-label', on ? 'Pause rotation' : 'Start rotation');
-  $('.motion use').setAttribute('href', on ? '#i-pause' : '#i-play');
-  schedule();
+  rotating = visibleNow && !reduce.matches && !gallery.querySelector(':focus-visible');
+  gallery.classList.toggle('stopped', !rotating);
+  if (rotating || (visibleNow && snap)) frame = requestAnimationFrame(tick);
 }
 
 function go(next) {
@@ -94,7 +87,7 @@ function go(next) {
   } else {
     snap = { from: position, elapsed: 0 };
   }
-  play(false);
+  schedule();
 }
 
 function nearest(index) {
@@ -133,10 +126,8 @@ for (const section of [gallery, preview]) {
     if (phones.includes(event.target)) phones[wrap(target)].focus({ preventScroll: true });
   });
 }
-$('.motion').onclick = () => play(!playing);
-gallery.addEventListener('focusin', event => {
-  if (event.target !== $('.motion') && event.target.matches(':focus-visible')) play(false);
-});
+gallery.addEventListener('focusin', schedule);
+gallery.addEventListener('focusout', schedule);
 
 let moved = false;
 stage.addEventListener('pointerdown', event => {
@@ -151,7 +142,6 @@ stage.addEventListener('pointermove', event => {
   if (!moved && Math.abs(delta) < 7) return;
   if (!moved) {
     moved = true;
-    play(false);
     stage.setPointerCapture(event.pointerId);
     stage.classList.add('dragging');
     snap = null;
@@ -174,14 +164,20 @@ function endDrag(event) {
 window.addEventListener('pointerup', endDrag);
 window.addEventListener('pointercancel', endDrag);
 document.addEventListener('visibilitychange', schedule);
-reduce.addEventListener('change', () => play(!reduce.matches));
+reduce.addEventListener('change', () => {
+  if (reduce.matches) {
+    snap = null;
+    position = target;
+    draw();
+  }
+  schedule();
+});
 new IntersectionObserver(([entry]) => {
   visible = entry.isIntersecting;
   schedule();
 }).observe(gallery);
 markCurrent(0);
 draw();
-play(playing);
 
 // The hash is also the desktop QR destination and the README install link.
 function route() {
