@@ -20,6 +20,8 @@
 </p>
 
 <p align="center">
+  <a href="https://darshan-bari.github.io/FoxSway/">Website</a> ·
+  <a href="https://darshan-bari.github.io/FoxSway/#obtainium">Add to Obtainium</a> ·
   <a href="#build">Build from source</a> ·
   <a href="#get-started">Get started</a> ·
   <a href="#player-gestures">Gestures</a> ·
@@ -40,6 +42,8 @@ FoxSway brings both mobile sites into one app using Mozilla’s **GeckoView**. Y
 1. **[Download the ARM64 APK](https://github.com/Darshan-Bari/FoxSway/releases/latest/download/FoxSway-arm64-v8a.apk)** for most Android phones. Open the downloaded file and follow Android’s install prompt. For a 32-bit ARM device or an x86-64 emulator, pick the matching APK from [Releases](https://github.com/Darshan-Bari/FoxSway/releases/latest).
 2. **Want filtering?** Tap **uBlock Origin → Get uBlock Origin**, review the permissions and choose **Allow and install**. Wait for **Enabled** and a version number.
 3. **Open YouTube or YouTube Music.** Start signed out, or open **Accounts** on Home to [sign in](#faq). You can also use Android’s **Share → FoxSway** to open a supported link.
+
+**Keep FoxSway up to date.** [Add FoxSway to Obtainium](https://darshan-bari.github.io/FoxSway/#obtainium) on Android or scan the setup page’s QR code from your computer. Choose **Open Obtainium** and confirm **Add**. To set it up manually, paste `https://github.com/Darshan-Bari/FoxSway` into Obtainium’s **Add app** screen. If prompted, choose the APK that matches your device.
 
 > **Coming from a test build?** The official APK uses a new signing key. If you installed a debug-signed copy, uninstall it before installing the official build. Uninstalling clears FoxSway’s local settings, sign-in, extension and saved library entries. Your original audio files stay on your device.
 

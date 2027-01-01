@@ -112,3 +112,16 @@ To compare the two live homepages before and after installing uBlock Origin, use
 ```
 
 The first flag includes an observer in that debug build only. The observer has no blocking permission. The second flag enables the test. It requests two deliberately missing images per page, checks for response headers on the ordinary image and compares the EasyList-matching image before and after installation. The log reports aggregate request counts separately for each site. Only the control and test requests determine the result. Advertising-domain totals can vary between visits. This test checks request filtering on the homepages without loading a track or video. It cannot establish in-stream ad coverage.
+
+## GitHub Pages and Obtainium
+
+The [public site](https://darshan-bari.github.io/FoxSway/) is separate from the Android APK. To preview it from the repository root, use Node.js 22 or later and an authenticated GitHub CLI.
+
+```sh
+node website/build.mjs
+python -m http.server 8080 --bind 127.0.0.1 --directory build/pages
+```
+
+Open [the local preview](http://127.0.0.1:8080/). The builder reads the latest stable GitHub release for download sizes and stages the five original screenshots from `images/`. Keep the three APK file names and `SHA256SUMS.txt` stable. Upload the complete set before publishing a release. If the files arrive later, rerun the [website workflow](https://github.com/Darshan-Bari/FoxSway/actions/workflows/pages.yml).
+
+The [Obtainium setup link](https://darshan-bari.github.io/FoxSway/#obtainium) opens the same dialog as the desktop QR code. The button uses [Obtainium’s Add link](https://wiki.obtainium.imranr.dev/deep_links/) with the repository URL so it can discover future releases. Keep the application ID and signing key stable for in-place updates. If the site address or repository changes, update both the QR code and the links.
