@@ -1,179 +1,138 @@
 const $ = selector => document.querySelector(selector);
 const gallery = $('.gallery');
 const stage = $('.stage');
-const phones = [...document.querySelectorAll('.phone')];
-const images = phones.map(phone => phone.querySelector('img'));
+const device = $('.device');
+const images = [...device.querySelectorAll('img')];
 const preview = $('#preview');
 const updates = $('#updates');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-const wrap = index => ((index % phones.length) + phones.length) % phones.length;
+const wrap = index => ((index % images.length) + images.length) % images.length;
 
-const msPerScreen = 6000;
 let position = 0;
-let target = 0;
-let frame;
-let lastFrame;
-let snap;
+let current = 0;
 let drag;
-let rotating = false;
-let visible = true;
+let moved = false;
+let visible = false;
+let hovering = false;
+let timer;
+let frame;
 
-// Project the five upright screens around a tilted ellipse. Depth controls
-// scale, occlusion and lighting. One unit of rotation advances one screen.
-function draw() {
-  phones.forEach((phone, index) => {
-    const angle = (index - position) * 2 * Math.PI / phones.length;
-    const side = Math.sin(angle);
-    const depth = Math.cos(angle);
-    const scale = 0.795 + depth * 0.205;
-    const x = side * 94;
-    const y = (depth - 1) * 19;
-    phone.style.transform = 'translate(-50%, -50%) translate(' + x + '%, ' + y +
-      '%) perspective(1200px) rotateZ(' + (side * 8) + 'deg) rotateY(' +
-      (-29 * side) + 'deg) scale(' + scale + ')';
-    phone.style.zIndex = Math.round(4 * (1 + depth));
-    images[index].style.opacity = 1 - (1 - depth) * 0.22;
+// Keep the phone stationary. Each screenshot takes the closest slot in a
+// horizontal strip, wrapping to the other side only when completely hidden.
+function draw(value) {
+  position = value;
+  images.forEach((image, index) => {
+    const distance = index - position;
+    const offset = distance - images.length * Math.round(distance / images.length);
+    image.style.transform = 'translateX(' + offset * 100 + '%)';
   });
-}
-
-function markCurrent(next) {
-  target = next;
-  const current = wrap(next);
-  phones.forEach((phone, index) => {
-    phone.tabIndex = index === current ? 0 : -1;
-    phone.toggleAttribute('data-front', index === current);
-  });
-}
-
-// One clock drives both the continuous orbit and the short glide after input.
-// Clamp long frames so a stalled browser never jumps across several screens.
-function tick(now) {
-  const elapsed = Math.min(now - (lastFrame ?? now), 64);
-  lastFrame = now;
-  if (snap) {
-    snap.elapsed += elapsed;
-    const t = Math.min(1, snap.elapsed / 480);
-    position = snap.from + (target - snap.from) * (1 - (1 - t) ** 3);
-    if (t === 1) snap = null;
-  } else {
-    position += elapsed / msPerScreen;
-    const next = Math.round(position);
-    if (next !== target) markCurrent(next);
-  }
-  draw();
-  if (rotating || snap) frame = requestAnimationFrame(tick);
 }
 
 function schedule() {
-  cancelAnimationFrame(frame);
-  lastFrame = null;
-  const visibleNow = visible && !drag && !document.hidden && !preview.open && !updates.open;
-  rotating = visibleNow && !reduce.matches && !gallery.querySelector(':focus-visible');
-  gallery.classList.toggle('stopped', !rotating);
-  if (rotating || (visibleNow && snap)) frame = requestAnimationFrame(tick);
+  clearTimeout(timer);
+  if (!visible || document.hidden || reduce.matches || drag || hovering ||
+      device.matches(':focus-visible') || preview.open || updates.open) return;
+  timer = setTimeout(() => show(current + 1, true), 6200);
 }
 
-function go(next) {
-  markCurrent(next);
-  const current = wrap(next);
-  $('#announce').textContent = phones[current].dataset.name;
-  if (preview.open) showScreen(current);
-  if (reduce.matches || preview.open || position === next) {
-    snap = null;
-    position = next;
-    draw();
+function show(index, automatic = false) {
+  cancelAnimationFrame(frame);
+  current = index;
+  const image = images[wrap(index)];
+  const name = image.dataset.name;
+  device.setAttribute('aria-label', 'Enlarge ' + name + ' screenshot');
+  if (preview.open) {
+    $('#preview img').src = image.src;
+    $('#preview img').alt = image.alt;
+    $('#screen-title').textContent = name;
+  } else if (!automatic) {
+    $('#announce').textContent = name;
+  }
+
+  if (reduce.matches || preview.open || position === index) {
+    draw(index);
   } else {
-    snap = { from: position, elapsed: 0 };
+    const start = position;
+    const startTime = performance.now();
+    const duration = automatic ? 680 : 340;
+    function slide(now) {
+      const t = Math.min(1, Math.max(0, now - startTime) / duration);
+      const progress = automatic ? t * t * (3 - 2 * t) : 1 - (1 - t) ** 3;
+      draw(start + (index - start) * progress);
+      if (t < 1) frame = requestAnimationFrame(slide);
+    }
+    frame = requestAnimationFrame(slide);
   }
   schedule();
 }
 
-function nearest(index) {
-  return index + Math.round((position - index) / phones.length) * phones.length;
-}
-
-function showScreen(index) {
-  const image = images[index];
-  $('#preview img').src = image.src;
-  $('#preview img').alt = image.alt;
-  $('#screen-title').textContent = phones[index].dataset.name;
-}
-
-function enlarge(index) {
-  showScreen(index);
+device.addEventListener('click', event => {
+  if (event.detail && moved) return;
   preview.showModal();
-  go(nearest(index));
-}
-
-phones.forEach((phone, index) => {
-  phone.addEventListener('click', event => {
-    if (!event.detail || !moved) enlarge(index);
-  });
+  show(Math.round(position));
 });
-
-preview.querySelector('.back').onclick = () => go(target - 1);
-preview.querySelector('.forward').onclick = () => go(target + 1);
-
+preview.querySelector('.back').onclick = () => show(current - 1);
+preview.querySelector('.forward').onclick = () => show(current + 1);
 for (const section of [gallery, preview]) {
   section.addEventListener('keydown', event => {
     if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
     event.preventDefault();
-    go(target + (event.key === 'ArrowRight' ? 1 : -1));
-    if (phones.includes(event.target)) phones[wrap(target)].focus({ preventScroll: true });
+    show(current + (event.key === 'ArrowRight' ? 1 : -1));
   });
 }
-gallery.addEventListener('focusin', schedule);
-gallery.addEventListener('focusout', schedule);
 
-let moved = false;
 stage.addEventListener('pointerdown', event => {
   if (event.button !== 0 || !event.isPrimary) return;
+  clearTimeout(timer);
+  cancelAnimationFrame(frame);
   moved = false;
-  drag = { id: event.pointerId, x: event.clientX, start: position, step: stage.clientWidth * .33 };
-  schedule();
+  drag = { id: event.pointerId, x: event.clientX, start: position, width: device.clientWidth };
 });
 stage.addEventListener('pointermove', event => {
   if (event.pointerId !== drag?.id) return;
-  const delta = event.clientX - drag.x;
+  const delta = drag.x - event.clientX;
   if (!moved && Math.abs(delta) < 7) return;
   if (!moved) {
     moved = true;
     stage.setPointerCapture(event.pointerId);
     stage.classList.add('dragging');
-    snap = null;
   }
-  position = drag.start - delta / drag.step;
-  draw();
+  draw(drag.start + Math.max(-1, Math.min(1, delta / drag.width)));
 });
 
 function endDrag(event) {
   if (event.pointerId !== drag?.id) return;
-  if (moved) {
-    const distance = position - drag.start;
-    const extra = Math.abs(distance) > .18 ? Math.sign(distance) * .3 : 0;
-    go(Math.round(position + extra));
-  }
+  const distance = position - drag.start;
+  const start = Math.round(drag.start);
   drag = null;
   stage.classList.remove('dragging');
-  schedule();
+  if (moved && event.type === 'pointerup' && Math.abs(distance) > .16) {
+    show(start + Math.sign(distance));
+  } else if (position !== start || current !== start) {
+    show(start);
+  } else {
+    schedule();
+  }
 }
 window.addEventListener('pointerup', endDrag);
 window.addEventListener('pointercancel', endDrag);
-document.addEventListener('visibilitychange', schedule);
-reduce.addEventListener('change', () => {
-  if (reduce.matches) {
-    snap = null;
-    position = target;
-    draw();
-  }
+device.addEventListener('focus', schedule);
+device.addEventListener('blur', schedule);
+stage.addEventListener('pointerenter', event => {
+  hovering = event.pointerType === 'mouse';
   schedule();
 });
+stage.addEventListener('pointerleave', () => {
+  hovering = false;
+  schedule();
+});
+document.addEventListener('visibilitychange', schedule);
+reduce.addEventListener('change', () => show(current));
 new IntersectionObserver(([entry]) => {
   visible = entry.isIntersecting;
   schedule();
 }).observe(gallery);
-markCurrent(0);
-draw();
+draw(0);
 
 // The hash is also the desktop QR destination and the README install link.
 function route() {
@@ -221,7 +180,14 @@ function menu(open) {
   $('.menu').setAttribute('aria-expanded', String(open));
   $('.menu use').setAttribute('href', open ? '#i-close' : '#i-menu');
 }
-$('.menu').onclick = () => menu(!$('#nav').classList.contains('open'));
+$('.menu').onclick = event => {
+  const open = !$('#nav').classList.contains('open');
+  menu(open);
+  if (open && !event.detail) $('#nav a').focus();
+};
+document.addEventListener('focusin', event => {
+  if ($('#nav').classList.contains('open') && !event.target.closest('#nav, .menu')) menu(false);
+});
 document.addEventListener('click', event => {
   if (!event.target.closest('.menu')) menu(false);
 });
