@@ -1,0 +1,62 @@
+name: APK download badge
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  release:
+    types: [published, edited, deleted]
+  push:
+    branches: [main]
+    paths: ['.github/workflows/apk-downloads.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: apk-download-badge
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Count uploaded APKs across all published releases
+        shell: bash
+        run: |
+          # One count per file. Skip drafts, checksums, signatures and source archives.
+          total=$(
+            gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '
+              .[] | select(.draft == false) | .assets[]
+              | select(.state == "uploaded" and (.name | ascii_downcase | endswith(".apk")))
+              | .download_count
+            ' | awk '{ sum += $1 } END { printf "%.0f", sum }'
+          )
+          echo "APK downloads: $total"
+          printf '{"schemaVersion":1,"label":"APK downloads","message":"%s"}\n' "$total" > "$RUNNER_TEMP/apk-downloads.json"
+
+      - name: Publish only changed counts on the badges branch
+        shell: bash
+        run: |
+          # Start with an empty repository so the badge never needs a commit on main.
+          git init -q -b badges "$RUNNER_TEMP/badges"
+          cd "$RUNNER_TEMP/badges"
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git config credential.helper '!gh auth git-credential'
+          branch=$(git ls-remote --heads origin refs/heads/badges)
+          if [[ -n "$branch" ]]; then
+            git fetch -q --depth=1 origin refs/heads/badges
+            git switch -q --detach FETCH_HEAD
+          fi
+
+          cp "$RUNNER_TEMP/apk-downloads.json" .
+          git add apk-downloads.json
+          if git diff --cached --quiet; then
+            echo 'Download count unchanged.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update APK download count'
+          git push origin HEAD:refs/heads/badges
