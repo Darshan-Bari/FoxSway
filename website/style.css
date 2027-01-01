@@ -98,7 +98,7 @@ h1 span { color: var(--orange); font-family: Georgia, "Times New Roman", serif; 
     conic-gradient(#101011, #535250 40deg, #202020 56deg, #101010 83deg, #181818 122deg, #5a5957 166deg, #181818 181deg, #050505 218deg, #252525 268deg, #111 330deg, #101011);
   box-shadow: inset 0 0 0 3px #101010, inset 0 0 0 4px #ffffff20, 0 0 0 1px #ffffff2b,
     0 12px 16px -7px #2c0a0045, 0 32px 38px -22px #24150045;
-  animation: unsleeve .95s cubic-bezier(.2,.76,.2,1) both;
+  transition: transform .95s cubic-bezier(.2,.76,.2,1);
 }
 .record-label {
   width: 43%; aspect-ratio: 1; border-radius: 50%; text-align: center; padding-top: 5.5%;
@@ -116,10 +116,13 @@ h1 span { color: var(--orange); font-family: Georgia, "Times New Roman", serif; 
   transform: translateX(-43%) rotate(-8deg); cursor: zoom-in;
   box-shadow: 0 0 0 1px #3b3936, inset 0 0 0 1px #aaa7a0, inset 0 0 0 3px #242323,
     0 7px 8px -4px #27170824, 0 26px 38px -13px #28160855;
-  animation: uncover .85s cubic-bezier(.2,.76,.2,1);
+  transition: transform .85s cubic-bezier(.2,.76,.2,1);
 }
-@keyframes unsleeve { from { transform: translateX(-39%) rotate(-42deg) } }
-@keyframes uncover { from { transform: translateX(-19%) rotate(-1deg) } }
+/* Only enter on first render, never when reduced motion is switched off. */
+@starting-style {
+  .vinyl { transform: translateX(-39%) }
+  .device { transform: translateX(-19%) rotate(-1deg) }
+}
 .device::before, .device::after { position: absolute; content: ""; background: #302e2c; border-radius: 0 2px 2px 0; top: 18%; width: 1%; height: 13%; right: -1% }
 .device::after { top: 35%; height: 8% }
 .screen { display: block; position: relative; overflow: hidden; width: 100%; aspect-ratio: 9 / 20; background: black; border-radius: 12.8% / 5.76%; isolation: isolate }
