@@ -5,6 +5,9 @@ import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.session.MediaController
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
@@ -211,6 +214,9 @@ class GeckoPlaybackTest {
             if (inline) {
                 assertFalse(tab.fullscreen)
                 compose.waitUntil(30_000) { position.get() > 0 }
+                compose.waitUntil(15_000) { browserController(app) != null }
+                verifyNotification(app, position)
+                verifyInterruption(app)
                 verifyVideoPip(tab.session, device, position, "inline")
                 verifyVideoPip(tab.session, device, position, "manual")
             } else if (service == MusicService.YOUTUBE) {
@@ -311,6 +317,42 @@ class GeckoPlaybackTest {
             ?.notification?.extras?.getParcelable<MediaSession.Token>(Notification.EXTRA_MEDIA_SESSION)
             ?.let { MediaController(app, it) }
 
+    // Exercise the service through Android audio focus, including devices that deliver
+    // CAN_DUCK directly. Sample the page clock while focus is away, before abandoning it.
+    private fun verifyNotification(app: FoxSwayApplication, position: AtomicLong) {
+        val audio = app.getSystemService(AudioManager::class.java)
+        val remote = checkNotNull(browserController(app))
+        val alert = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build())
+            .build()
+        check(audio.requestAudioFocus(alert) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
+        try {
+            val start = position.get()
+            val until = SystemClock.elapsedRealtime() + 2_500
+            while (SystemClock.elapsedRealtime() < until) {
+                assertTrue("Notification paused playback", remote.playbackState?.state == PlaybackState.STATE_PLAYING)
+                SystemClock.sleep(100)
+            }
+            assertTrue("Page stopped during notification", position.get() >= start + 1_500)
+            Log.i("FoxSwayQA", "Notification positionMs=$start..${position.get()}")
+        } finally {
+            audio.abandonAudioFocusRequest(alert)
+        }
+    }
+
+    private fun verifyInterruption(app: FoxSwayApplication) {
+        val audio = app.getSystemService(AudioManager::class.java)
+        val remote = checkNotNull(browserController(app))
+        val interruption = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).build()
+        check(audio.requestAudioFocus(interruption) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
+        try {
+            compose.waitUntil(5_000) { remote.playbackState?.state == PlaybackState.STATE_PAUSED }
+        } finally {
+            audio.abandonAudioFocusRequest(interruption)
+        }
+        compose.waitUntil(5_000) { remote.playbackState?.state == PlaybackState.STATE_PLAYING }
+    }
+
     private fun verifyBackground(app: FoxSwayApplication, device: UiDevice, position: AtomicLong) {
         fun await(description: String, condition: () -> Boolean) {
             val until = SystemClock.elapsedRealtime() + 30_000
@@ -342,6 +384,7 @@ class GeckoPlaybackTest {
         Log.i("FoxSwayQA", "Gecko minimized positionMs=$minimized..$afterHome")
         device.sleep()
         assertFalse(device.isScreenOn)
+        verifyNotification(app, position)
         val before = position.get()
         // Read real HTMLMediaElement.currentTime, independent of Android's extrapolated clock.
         await("screen-off page playback") { position.get() >= before + 10_000 }

@@ -54,7 +54,8 @@ class BrowserPlaybackService : Service() {
     private val focusRequest by lazy {
         AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())
-            .setWillPauseWhenDucked(true)
+            // Let Android lower media volume for short alerts without stopping the page clock.
+            .setWillPauseWhenDucked(false)
             .setOnAudioFocusChangeListener({ change ->
                 when (change) {
                     AudioManager.AUDIOFOCUS_GAIN -> {
@@ -66,7 +67,8 @@ class BrowserPlaybackService : Service() {
                         tab?.media?.notifySystemAudioFocusChange(GeckoMedia.SYSTEM_AUDIO_FOCUS_PERMANENT_LOSS)
                         pause()
                     }
-                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> Unit
+                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
                         if (tab?.playing == true) {
                             interrupted = true
                             tab?.media?.notifySystemAudioFocusChange(GeckoMedia.SYSTEM_AUDIO_FOCUS_TRANSIENT_LOSS)
