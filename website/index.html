@@ -56,8 +56,11 @@
           <a class="button secondary" href="#obtainium"><svg class="icon" aria-hidden="true"><use href="#i-sync"/></svg> Add to Obtainium</a>
         </div>
         <div class="version">
-          <a href="https://github.com/Darshan-Bari/FoxSway/releases/latest">{{version}}</a><span>ARM64</span><span>{{arm64-v8a}}</span>
-          <a href="#install">Other builds</a>
+          <a class="download-total" href="https://github.com/Darshan-Bari/FoxSway/releases"><strong data-apk-downloads>{{downloads}}</strong> APK downloads</a>
+          <div class="build-info">
+            <a href="https://github.com/Darshan-Bari/FoxSway/releases/latest">{{version}}</a><span>ARM64</span><span>{{arm64-v8a}}</span>
+            <a href="#install">Other builds</a>
+          </div>
         </div>
       </div>
 
@@ -149,7 +152,7 @@
     <small>An independent project by <a href="https://github.com/Darshan-Bari">Darshan Bari</a>.</small>
     <a href="https://github.com/Darshan-Bari/FoxSway/blob/main/LICENSE">MIT license</a>
     <a href="https://github.com/Darshan-Bari/FoxSway/blob/main/docs/player-guide.md">Player guide</a>
-    <a href="https://github.com/Darshan-Bari/FoxSway/releases"><span id="downloads">{{downloads}}</span> APK downloads</a>
+    <a href="https://github.com/Darshan-Bari/FoxSway/releases"><span id="downloads" data-apk-downloads>{{downloads}}</span> APK downloads</a>
   </footer>
 
   <dialog id="updates" aria-labelledby="updates-title">

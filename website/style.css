@@ -80,10 +80,12 @@ h1 span { color: var(--orange); font-family: Georgia, "Times New Roman", serif; 
 .primary:hover { background: var(--accent-hover); color: var(--accent-text) }
 .secondary { border: 1px solid var(--outline) }
 .secondary:hover { background: var(--muted-bg); border-color: var(--outline); color: var(--text) }
-.version { gap: 12px; font-weight: 550; margin-top: 18px; font-size: 13px; color: var(--dim) }
-.version span { display: inline-flex; align-items: center; gap: 12px }
-.version span::before { content: ""; width: 3px; height: 3px; border-radius: 50%; background: #a29e98 }
-.version a:last-child { margin-left: 7px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #aaa39a }
+.version { flex-wrap: wrap; gap: 6px 20px; font-weight: 550; margin-top: 18px; font-size: 13px; color: var(--dim) }
+.download-total { color: var(--text); font-weight: 650; white-space: nowrap }
+.download-total strong { color: var(--link); font-weight: 800; font-variant-numeric: tabular-nums }
+.build-info, .build-info span { display: flex; align-items: center; gap: 10px }
+.build-info span::before { content: ""; width: 3px; height: 3px; border-radius: 50%; background: #a29e98 }
+.build-info a:last-child { margin-left: 6px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #aaa39a }
 
 .intro { overflow: clip }
 .gallery { width: min(109%, max(450px, 75svh)); justify-self: center; margin-left: 6%; touch-action: pan-y pinch-zoom; user-select: none }
@@ -220,9 +222,8 @@ dialog p { font-size: 15px; margin-top: 14px }
   .copy p { font-size: clamp(15px,3.95vw,17px); margin: 16px auto 23px; line-height: 1.5; max-width: 23em }
   .button { font-size: clamp(13px,3.55vw,15px); gap: 7px; padding-inline: 13px; min-height: 48px; border-radius: 10px }
   .button .icon { width: 17px; height: 17px }
-  .version { margin-top: 14px; font-size: 12px; gap: 9px }
-  .version span { gap: 9px }
-  .version a:last-child { margin-left: 5px }
+  .version { margin-top: 14px; font-size: 12px; gap: 5px 14px }
+  .build-info, .build-info span { gap: 7px }
   footer { gap: 15px; font-size: 13px }
   footer .brand, footer small { flex-basis: 100% }
   dialog { padding: 26px 20px }

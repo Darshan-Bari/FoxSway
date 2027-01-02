@@ -238,9 +238,12 @@ fetch('https://raw.githubusercontent.com/Darshan-Bari/FoxSway/badges/apk-downloa
   { credentials: 'omit', referrerPolicy: 'no-referrer' })
   .then(response => response.ok ? response.json() : null)
   .then(data => {
-    if (/^\d+$/.test(data?.message) && Number(data.message) >= Number($('#downloads').textContent.replaceAll(',', ''))) {
-      $('#downloads').textContent = Number(data.message).toLocaleString('en-US');
-    }
+    if (!/^\d+$/.test(data?.message)) return;
+    const total = Number(data.message);
+    if (total < Number($('#downloads').textContent.replaceAll(',', ''))) return;
+    document.querySelectorAll('[data-apk-downloads]').forEach(counter => {
+      counter.textContent = total.toLocaleString('en-US');
+    });
   })
   .catch(() => {});
 
